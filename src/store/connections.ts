@@ -34,7 +34,7 @@ import {
   showFullProxyChain,
 } from './settings'
 
-export const connectionTabShow = ref(CONNECTION_TAB_TYPE.ACTIVE)
+export const connectionTabShow = ref(CONNECTION_TAB_TYPE.DEVICES)
 export const showClosedOnly = useStorage<boolean>('config/connection-show-closed-only', false)
 export const isClosedOnlyView = computed(
   () => connectionTabShow.value === CONNECTION_TAB_TYPE.ALL && showClosedOnly.value,

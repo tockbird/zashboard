@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { CONNECTION_TAB_TYPE } from '@/constant'
+import { CONNECTION_TAB_TYPE, VISIBLE_CONNECTION_TABS } from '@/constant'
 import {
   connections,
   connectionTabShow,
@@ -71,7 +71,7 @@ const tabLabel = (tab: CONNECTION_TAB_TYPE) => {
 }
 
 const tabOptions = computed(() =>
-  Object.values(CONNECTION_TAB_TYPE).map((tab) => ({
+  VISIBLE_CONNECTION_TABS.map((tab) => ({
     value: tab,
     label: tabLabel(tab),
     count:

@@ -229,6 +229,8 @@ export enum CONNECTION_TAB_TYPE {
   DEVICES = 'devices',
 }
 
+export const VISIBLE_CONNECTION_TABS = [CONNECTION_TAB_TYPE.DEVICES]
+
 export enum LOG_LEVEL {
   Trace = 'trace',
   Debug = 'debug',
