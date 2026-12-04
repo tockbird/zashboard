@@ -148,7 +148,9 @@ export const unbindDeviceAPI = async (ip: string) => {
   return data
 }
 
-export type DomainRule = { type: string; domain: string; group: string }
+export type DomainTarget = 'direct' | 'proxy'
+
+export type DomainRule = { type: string; domain: string; target: DomainTarget }
 
 export const listDomainsAPI = async () => {
   const res = await fetch(`${base()}/api/domains`)
@@ -157,11 +159,11 @@ export const listDomainsAPI = async () => {
   return (data.domains || []) as DomainRule[]
 }
 
-export const addDomainAPI = async (domain: string, group: string) => {
+export const addDomainAPI = async (domain: string, target: DomainTarget) => {
   const res = await fetch(`${base()}/api/domains`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ domain, group }),
+    body: JSON.stringify({ domain, target }),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)

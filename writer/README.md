@@ -13,7 +13,7 @@
 | `GET/POST/PATCH/DELETE /api/groups[...]` | 策略组增删改查（只动 `proxy-groups`） |
 | `GET/POST/DELETE /api/device-modes` | 设备模式：`direct` / `rules` / `global`，写进 `# BEGIN/END DEVICE-ROUTES` |
 | `GET/POST/DELETE /api/bindings` | 旧绑定接口，兼容用；新逻辑同 `/api/device-modes` |
-| `GET/POST/DELETE /api/domains` | 代理域名白名单，写进 `# BEGIN/END PROXY-DOMAINS` 注释块 |
+| `GET/POST/DELETE /api/domains` | 域名规则，只有 `target: direct\|proxy`；proxy 走 `GLOBAL_GROUP`，写进 `# BEGIN/END PROXY-DOMAINS` |
 | `GET/POST/PATCH/DELETE /api/nodes` | 单节点增删改（转调 sub-store 的订阅接口） |
 
 ## 安全设计

@@ -362,6 +362,10 @@ const resolveModeGroup = (mode) => {
   return null // rules: 不写规则，沿用全局规则
 }
 
+// 域名规则只有两种取值：直连 / 代理（代理统一走全局组）
+const domainTargetOf = (group) => (String(group).trim() === 'DIRECT' ? 'direct' : 'proxy')
+const groupOfTarget = (target) => (target === 'direct' ? 'DIRECT' : GLOBAL_GROUP)
+
 const applyDeviceRoutes = async (routing) => {
   const initial = (await fsp.readFile(TEMPLATE, 'utf8')).split('\n')
   await migrateLegacyBindings(initial, routing)
@@ -750,7 +754,11 @@ const handle = async (req, res) => {
     try {
       const lines = (await fsp.readFile(TEMPLATE, 'utf8')).split('\n')
       json(res, 200, {
-        domains: parseDomains(lines).map(({ type, domain, group }) => ({ type, domain, group })),
+        domains: parseDomains(lines).map(({ type, domain, group }) => ({
+          type,
+          domain,
+          target: domainTargetOf(group),
+        })),
       })
     } catch (error) {
       json(res, 500, { error: error.message })
@@ -770,17 +778,30 @@ const handle = async (req, res) => {
       .trim()
       .replace(/^\*?\./, '')
       .toLowerCase()
-    const group = String(payload.group || '').trim()
+    const rawTarget = String(payload.target || '').trim()
+    const legacyGroup = String(payload.group || '').trim()
+    const target = ['direct', 'proxy'].includes(rawTarget)
+      ? rawTarget
+      : legacyGroup === 'DIRECT'
+        ? 'direct'
+        : legacyGroup === GLOBAL_GROUP
+          ? 'proxy'
+          : ''
+    const group = groupOfTarget(target)
     const kind = (payload.type || 'DOMAIN-SUFFIX').toUpperCase()
     if (!domain) return json(res, 400, { error: 'domain 必填' })
-    if (!group) return json(res, 400, { error: 'group 必填' })
+    if (!target) return json(res, 400, { error: 'target 只能是 direct 或 proxy' })
     if (!/^[a-z0-9.-]+$/.test(domain)) return json(res, 400, { error: '域名格式不对' })
     if (!['DOMAIN', 'DOMAIN-SUFFIX', 'DOMAIN-KEYWORD'].includes(kind)) {
       return json(res, 400, { error: 'type 不支持' })
     }
 
-    const names = await coreGroups()
-    if (!names.includes(group)) return json(res, 400, { error: `策略组 ${group} 不存在` })
+    if (target === 'proxy') {
+      const names = await coreGroups()
+      if (!names.includes(GLOBAL_GROUP)) {
+        return json(res, 400, { error: `代理组 ${GLOBAL_GROUP} 不存在` })
+      }
+    }
 
     const stamp = await backup()
     try {
@@ -797,8 +818,8 @@ const handle = async (req, res) => {
         await restore(stamp)
         return json(res, 500, { error: result.reason, detail: result.detail })
       }
-      log('已加代理域名', domain, '->', group)
-      json(res, 200, { ok: true, domain, group, type: kind })
+      log('已设域名规则', domain, '->', target)
+      json(res, 200, { ok: true, domain, target, type: kind })
     } catch (error) {
       await restore(stamp)
       json(res, 500, { error: error.message })

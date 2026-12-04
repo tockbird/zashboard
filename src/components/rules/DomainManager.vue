@@ -7,18 +7,17 @@
           class="input input-sm flex-1 font-mono"
           :placeholder="t('domainPlaceholder')"
         />
-        <select
-          v-model="group"
-          class="select select-sm w-36"
-        >
-          <option
-            v-for="name in groups"
-            :key="name"
-            :value="name"
+        <div class="join shrink-0">
+          <button
+            v-for="item in targets"
+            :key="item"
+            class="btn join-item btn-sm"
+            :class="target === item ? 'btn-primary' : 'btn-ghost'"
+            @click="target = item"
           >
-            {{ name }}
-          </option>
-        </select>
+            {{ t(item === 'direct' ? 'domainDirect' : 'domainProxy') }}
+          </button>
+        </div>
         <button
           class="btn btn-primary btn-sm"
           :disabled="saving"
@@ -50,9 +49,21 @@
       <span class="badge badge-ghost badge-xs">{{ item.type.replace('DOMAIN-', '') }}</span>
       <span class="font-mono">{{ item.domain }}</span>
       <span class="opacity-50">→</span>
-      <span class="truncate opacity-80">{{ item.group }}</span>
+      <div class="join shrink-0">
+        <button
+          v-for="value in targets"
+          :key="value"
+          class="btn join-item btn-xs"
+          :class="item.target === value ? 'btn-primary' : 'btn-ghost'"
+          :disabled="savingDomain === item.domain"
+          @click="update(item, value)"
+        >
+          {{ t(value === 'direct' ? 'domainDirect' : 'domainProxy') }}
+        </button>
+      </div>
       <button
         class="btn btn-ghost btn-xs text-error ms-auto"
+        :disabled="savingDomain === item.domain"
         @click="remove(item)"
       >
         {{ t('delete') }}
@@ -62,26 +73,30 @@
 </template>
 
 <script setup lang="ts">
-import { addDomainAPI, deleteDomainAPI, listDomainsAPI, type DomainRule } from '@/api/writer'
-import { proxyGroupList } from '@/assembly/proxies'
+import {
+  addDomainAPI,
+  deleteDomainAPI,
+  listDomainsAPI,
+  type DomainRule,
+  type DomainTarget,
+} from '@/api/writer'
 import { showNotification } from '@/helper/notification'
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
+const targets: DomainTarget[] = ['direct', 'proxy']
 const saving = ref(false)
+const savingDomain = ref('')
 const errorMessage = ref('')
 const domain = ref('')
-const group = ref('')
+const target = ref<DomainTarget>('proxy')
 const domains = ref<DomainRule[]>([])
-
-const groups = computed(() => proxyGroupList.value.filter((name) => name !== 'GLOBAL'))
 
 const refresh = async () => {
   try {
     domains.value = await listDomainsAPI()
-    if (!group.value) group.value = groups.value[0] ?? ''
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
   }
@@ -93,7 +108,7 @@ const add = async () => {
   saving.value = true
   errorMessage.value = ''
   try {
-    await addDomainAPI(value, group.value)
+    await addDomainAPI(value, target.value)
     domain.value = ''
     await refresh()
   } catch (error) {
@@ -103,13 +118,31 @@ const add = async () => {
   }
 }
 
+const update = async (item: DomainRule, value: DomainTarget) => {
+  if (item.target === value) return
+  savingDomain.value = item.domain
+  errorMessage.value = ''
+  try {
+    await addDomainAPI(item.domain, value)
+    await refresh()
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    savingDomain.value = ''
+  }
+}
+
 const remove = async (item: DomainRule) => {
+  savingDomain.value = item.domain
+  errorMessage.value = ''
   try {
     await deleteDomainAPI(item.domain)
     showNotification({ content: t('domainDeleted'), type: 'alert-success' })
     await refresh()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    savingDomain.value = ''
   }
 }
 
