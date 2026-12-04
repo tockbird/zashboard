@@ -690,6 +690,7 @@ const zhTW: LANG_MESSAGE = {
   bindDone: '已綁定',
   unbindDone: '已解除',
   bindIpPlaceholder: '裝置 IP，如 192.168.50.66',
+  groupPanelHint: '依訂閱引入節點；點下方按鈕新增或編輯',
   groupCreate: '新建策略組',
   groupType: '類型',
   groupSource: '資料來源',

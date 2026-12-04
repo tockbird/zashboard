@@ -4,7 +4,6 @@ import {
   allProxiesLatencyTest,
   fetchProxies,
   hasSmartGroup,
-  proxyGroupList,
   proxyProviederList,
   updateProxyProvider,
 } from '@/assembly/proxies'
@@ -125,19 +124,12 @@ export default defineComponent({
       minProxyCardWidth.value = getMinCardWidth(proxyCardSize.value)
     }
 
+    // 策略组已搬到规则页，这里只保留订阅
     const tabsWithNumbers = computed(() => {
-      return Object.values(PROXY_TAB_TYPE).map((type) => {
-        return {
-          type,
-          count:
-            type === PROXY_TAB_TYPE.GROUPS
-              ? proxyGroupList.value.length
-              : proxyProviederList.value.length,
-        }
-      })
+      return [{ type: PROXY_TAB_TYPE.PROVIDER, count: proxyProviederList.value.length }]
     })
     return () => {
-      const tabs = (
+      const tabs = tabsWithNumbers.value.length > 1 && (
         <SegmentedControl
           modelValue={proxiesTabShow.value}
           onUpdate:modelValue={(value) => (proxiesTabShow.value = value as PROXY_TAB_TYPE)}

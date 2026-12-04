@@ -30,7 +30,10 @@
         class="p-3"
         :style="padding"
       >
-        <template v-if="rulesTabShow === RULE_TAB_TYPE.DOMAINS">
+        <template v-if="rulesTabShow === RULE_TAB_TYPE.GROUPS">
+          <GroupsPanel />
+        </template>
+        <template v-else-if="rulesTabShow === RULE_TAB_TYPE.DOMAINS">
           <DomainManager />
         </template>
         <template v-else-if="rulesTabShow === RULE_TAB_TYPE.PROVIDER">
@@ -86,6 +89,7 @@
 import { renderRules, renderRulesProvider, rulesTabShow } from '@/store/rules'
 import VirtualScroller from '@/components/common/VirtualScroller.vue'
 import DomainManager from '@/components/rules/DomainManager.vue'
+import GroupsPanel from '@/components/rules/GroupsPanel.vue'
 import RulesCtrl from '@/components/controls/RulesCtrl'
 import RuleCard from '@/components/rules/RuleCard.vue'
 import RuleProvider from '@/components/rules/RuleProvider.vue'

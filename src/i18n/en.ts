@@ -708,6 +708,7 @@ const en = {
   bindDone: 'Bound',
   unbindDone: 'Unbound',
   bindIpPlaceholder: 'Device IP, e.g. 192.168.50.66',
+  groupPanelHint: 'Members come from subscriptions; use the button to create or edit',
   groupCreate: 'New group',
   groupType: 'Type',
   groupSource: 'Source',

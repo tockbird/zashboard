@@ -134,6 +134,7 @@ export enum LIST_DISPLAY_STYLE {
 
 export enum RULE_TAB_TYPE {
   RULES = 'rules',
+  GROUPS = 'proxyGroups',
   DOMAINS = 'proxyDomains',
   PROVIDER = 'ruleProvider',
   TRACE = 'daeRoutingTrace',

@@ -4,9 +4,9 @@ import { ref, watch } from 'vue'
 import { activeBackend } from './setup'
 
 export const proxiesFilter = ref('')
-export const proxiesTabShow = ref(PROXY_TAB_TYPE.GROUPS)
+export const proxiesTabShow = ref(PROXY_TAB_TYPE.PROVIDER)
 export const hiddenGroupMap = useStorage<Record<string, boolean>>('config/hidden-group-map', {})
 
 watch(activeBackend, (backend) => {
-  if (backend) proxiesTabShow.value = PROXY_TAB_TYPE.GROUPS
+  if (backend) proxiesTabShow.value = PROXY_TAB_TYPE.PROVIDER
 })

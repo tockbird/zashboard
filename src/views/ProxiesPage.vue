@@ -32,7 +32,6 @@
             <component
               :is="renderComponent"
               :name="item"
-              :compact="renderComponent === ProxyGroup"
             />
           </template>
         </VirtualColumn>
@@ -48,8 +47,6 @@ import VirtualColumn from '@/components/common/VirtualColumn.vue'
 import ProxiesCtrl from '@/components/controls/ProxiesCtrl'
 import FolderManagerPanel from '@/components/proxies/folders/FolderManagerPanel.vue'
 import FolderTopBar from '@/components/proxies/folders/FolderTopBar.vue'
-import ProxyGroup from '@/components/proxies/ProxyGroup.vue'
-import ProxyGroupForMobile from '@/components/proxies/ProxyGroupForMobile.vue'
 import ProxyProvider from '@/components/proxies/ProxyProvider.vue'
 import ProxyGroupChainModal from '@/components/proxies/ProxyGroupChainModal.vue'
 import { usePaddingForViews } from '@/composables/use-padding-for-views'
@@ -259,17 +256,8 @@ const cardType = computed(() => {
   return 'group' as const
 })
 
-const renderComponent = computed(() => {
-  if (cardType.value === 'provider') {
-    return ProxyProvider
-  }
-
-  if (cardType.value === 'mobile') {
-    return ProxyGroupForMobile
-  }
-
-  return ProxyGroup
-})
+// 策略组已移到规则页，这里只剩订阅列表
+const renderComponent = computed(() => ProxyProvider)
 
 const cardVariant = computed(() => `${cardType.value}:${displayTwoColumns.value ? 2 : 1}`)
 const estimatedCardHeight = computed(() => (cardType.value === 'mobile' ? 88 : 112))

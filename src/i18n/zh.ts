@@ -690,6 +690,7 @@ const zh: LANG_MESSAGE = {
   bindDone: '已绑定',
   unbindDone: '已解绑',
   bindIpPlaceholder: '设备 IP，如 192.168.50.66',
+  groupPanelHint: '按订阅引入节点；点下面的按钮新建或编辑',
   groupCreate: '新建策略组',
   groupType: '类型',
   groupSource: '数据来源',

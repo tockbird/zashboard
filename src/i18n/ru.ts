@@ -709,6 +709,7 @@ const ru: LANG_MESSAGE = {
   bindDone: 'Привязано',
   unbindDone: 'Отвязано',
   bindIpPlaceholder: 'IP устройства, напр. 192.168.50.66',
+  groupPanelHint: 'Состав берётся из подписок; кнопка создаёт или меняет группу',
   groupCreate: 'Новая группа',
   groupType: 'Тип',
   groupSource: 'Источник',
