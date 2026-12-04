@@ -1,5 +1,19 @@
 <template>
+  <div
+    v-if="compact"
+    class="card bg-base-100 shadow-sm"
+  >
+    <div class="card-body gap-2 p-3">
+      <ProxyGroupHeader
+        :name="name"
+        :proxies-count="proxiesCount"
+        :is-latency-testing="isLatencyTesting"
+        @latency-test="handlerLatencyTest"
+      />
+    </div>
+  </div>
   <CollapseCard
+    v-else
     :name="proxyGroup.name"
     :force-open="forceOpen"
     :data-group-name="proxyGroup.name"
@@ -59,6 +73,7 @@ import ProxyPreview from './ProxyPreview.vue'
 const props = defineProps<{
   name: string
   forceOpen?: boolean
+  compact?: boolean
 }>()
 const proxyGroup = computed(() => proxyMap.value[props.name])
 const allProxies = computed(() => proxyGroup.value?.all ?? [])

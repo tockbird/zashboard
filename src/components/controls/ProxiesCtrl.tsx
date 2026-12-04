@@ -35,6 +35,7 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   GlobeAltIcon,
+  PlusIcon,
   RectangleGroupIcon,
   RectangleStackIcon,
   WrenchScrewdriverIcon,
@@ -49,6 +50,8 @@ import SegmentedControl from '../common/SegmentedControl.vue'
 import SelectInput from '../common/SelectInput.vue'
 import TextInput from '../common/TextInput.vue'
 import DaeEntryModal from '../proxies/DaeEntryModal.vue'
+import GroupDialog from '../proxies/GroupDialog.vue'
+import SubscriptionDialog from '../proxies/SubscriptionDialog.vue'
 
 export default defineComponent({
   name: 'ProxiesCtrl',
@@ -59,6 +62,8 @@ export default defineComponent({
     const isAllLatencyTesting = ref(false)
     const settingsModel = ref(false)
     const entryManagerModel = ref(false)
+    const subDialogOpen = ref(false)
+    const groupDialogOpen = ref(false)
     const { isLargeCtrlsBar } = useCtrlsBar()
     const handlerClickUpdateAllProviders = async () => {
       if (isUpgrading.value) return
@@ -80,7 +85,7 @@ export default defineComponent({
     })
 
     const foldersUiVisible = computed(
-      () => isProxyFolderModeActive.value && proxiesTabShow.value === PROXY_TAB_TYPE.PROXIES,
+      () => isProxyFolderModeActive.value && proxiesTabShow.value === PROXY_TAB_TYPE.GROUPS,
     )
 
     const defaultModes = ['direct', 'rule', 'global']
@@ -125,7 +130,7 @@ export default defineComponent({
         return {
           type,
           count:
-            type === PROXY_TAB_TYPE.PROXIES
+            type === PROXY_TAB_TYPE.GROUPS
               ? proxyGroupList.value.length
               : proxyProviederList.value.length,
         }
@@ -188,6 +193,21 @@ export default defineComponent({
         />
       )
 
+      const onSubscriptionTab = proxiesTabShow.value === PROXY_TAB_TYPE.PROVIDER
+      const addButton = (
+        <>
+          <button
+            class="btn btn-circle btn-sm"
+            title={onSubscriptionTab ? t('subStoreAdd') : t('groupCreate')}
+            onClick={() => ((onSubscriptionTab ? subDialogOpen : groupDialogOpen).value = true)}
+          >
+            <PlusIcon class="h-4 w-4" />
+          </button>
+          <SubscriptionDialog v-model={subDialogOpen.value} />
+          <GroupDialog v-model={groupDialogOpen.value} />
+        </>
+      )
+
       const latencyTestAll = can('latencyTest') && (
         <button
           class="btn btn-circle btn-sm"
@@ -206,7 +226,7 @@ export default defineComponent({
           class={[
             'btn btn-circle btn-sm',
             twoColumnProxyGroup.value &&
-              proxiesTabShow.value === PROXY_TAB_TYPE.PROXIES &&
+              proxiesTabShow.value === PROXY_TAB_TYPE.GROUPS &&
               'max-sm:hidden',
           ]}
           onClick={handlerClickToggleCollapse}
@@ -368,6 +388,7 @@ export default defineComponent({
             {modeSelect}
             {searchInput}
             {settingsModal}
+            {addButton}
             {manageEntriesIcon}
             {toggleCollapseAll}
             {latencyTestAll}
@@ -380,6 +401,7 @@ export default defineComponent({
           <div class="flex flex-1">{searchInput}</div>
           {upgradeAllIcon}
           {settingsModal}
+          {addButton}
           {manageEntriesIcon}
           {toggleCollapseAll}
           {latencyTestAll}

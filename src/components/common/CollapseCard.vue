@@ -52,7 +52,8 @@ const props = defineProps<{
 }>()
 
 const showCollapse = computed({
-  get: () => Boolean(props.forceOpen || collapseGroupMap.value[props.name]),
+  // 默认展开：只有用户显式折叠过（存了 false）才收起
+  get: () => (props.forceOpen ? true : collapseGroupMap.value[props.name] !== false),
   set(value) {
     if (!props.forceOpen) collapseGroupMap.value[props.name] = value
   },

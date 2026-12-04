@@ -30,7 +30,10 @@
         class="p-3"
         :style="padding"
       >
-        <template v-if="rulesTabShow === RULE_TAB_TYPE.PROVIDER">
+        <template v-if="rulesTabShow === RULE_TAB_TYPE.DOMAINS">
+          <DomainManager />
+        </template>
+        <template v-else-if="rulesTabShow === RULE_TAB_TYPE.PROVIDER">
           <div class="flex flex-col gap-2">
             <div
               v-for="(ruleProvider, index) in renderRulesProvider"
@@ -82,6 +85,7 @@
 <script setup lang="ts">
 import { renderRules, renderRulesProvider, rulesTabShow } from '@/store/rules'
 import VirtualScroller from '@/components/common/VirtualScroller.vue'
+import DomainManager from '@/components/rules/DomainManager.vue'
 import RulesCtrl from '@/components/controls/RulesCtrl'
 import RuleCard from '@/components/rules/RuleCard.vue'
 import RuleProvider from '@/components/rules/RuleProvider.vue'

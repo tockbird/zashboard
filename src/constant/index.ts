@@ -134,12 +134,13 @@ export enum LIST_DISPLAY_STYLE {
 
 export enum RULE_TAB_TYPE {
   RULES = 'rules',
+  DOMAINS = 'proxyDomains',
   PROVIDER = 'ruleProvider',
   TRACE = 'daeRoutingTrace',
 }
 
 export enum PROXY_TAB_TYPE {
-  PROXIES = 'proxies',
+  GROUPS = 'proxyGroups',
   PROVIDER = 'proxyProvider',
 }
 

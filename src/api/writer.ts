@@ -1,0 +1,144 @@
+/**
+ * 策略组写服务（跑在路由器上的容器，仅局域网可达）。
+ * 内核没有「新建策略组」的 API，所以只能由这个服务改配置文件 + 热重载。
+ */
+
+const WRITER_PORT = 18099
+
+const base = () => `${window.location.protocol}//${window.location.hostname}:${WRITER_PORT}`
+
+const describe = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+export const checkWriter = async () => {
+  try {
+    const res = await fetch(`${base()}/api/health`, { signal: AbortSignal.timeout(3000) })
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
+export type CreateGroupPayload = {
+  name: string
+  type: string
+  providers?: string[]
+  proxies?: string[]
+}
+
+export const createGroupAPI = async (payload: CreateGroupPayload) => {
+  let res: Response
+  try {
+    res = await fetch(`${base()}/api/groups`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+  } catch (error) {
+    throw new Error(`WRITER_UNREACHABLE: ${describe(error)}`)
+  }
+
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data as { ok: boolean; groups: string[] }
+}
+
+export const deleteGroupAPI = async (name: string) => {
+  const res = await fetch(`${base()}/api/groups/${encodeURIComponent(name)}`, { method: 'DELETE' })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data as { ok: boolean; groups: string[] }
+}
+
+export const listGroupsAPI = async () => {
+  const res = await fetch(`${base()}/api/groups`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return (data.groups || []) as string[]
+}
+
+export type GroupSpec = {
+  name: string
+  type: string
+  use: string[]
+  proxies: string[]
+}
+
+export const getGroupAPI = async (name: string) => {
+  const res = await fetch(`${base()}/api/groups/${encodeURIComponent(name)}`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return data as GroupSpec
+}
+
+export const updateGroupAPI = async (name: string, payload: Partial<CreateGroupPayload>) => {
+  const res = await fetch(`${base()}/api/groups/${encodeURIComponent(name)}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data as { ok: boolean; groups: string[] }
+}
+
+export type Binding = { ip: string; group: string; noResolve?: boolean }
+
+export const listBindingsAPI = async () => {
+  const res = await fetch(`${base()}/api/bindings`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return (data.bindings || []) as Binding[]
+}
+
+export const bindDeviceAPI = async (ip: string, group: string, node?: string) => {
+  const res = await fetch(`${base()}/api/bindings`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ip, group, node }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data
+}
+
+export const unbindDeviceAPI = async (ip: string) => {
+  const res = await fetch(`${base()}/api/bindings`, {
+    method: 'DELETE',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ip }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data
+}
+
+export type DomainRule = { type: string; domain: string; group: string }
+
+export const listDomainsAPI = async () => {
+  const res = await fetch(`${base()}/api/domains`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return (data.domains || []) as DomainRule[]
+}
+
+export const addDomainAPI = async (domain: string, group: string) => {
+  const res = await fetch(`${base()}/api/domains`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ domain, group }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data
+}
+
+export const deleteDomainAPI = async (domain: string) => {
+  const res = await fetch(`${base()}/api/domains`, {
+    method: 'DELETE',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ domain }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data
+}

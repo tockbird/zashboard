@@ -62,7 +62,11 @@
       <ProxyPreview :nodes="renderProxies" />
     </template>
     <template v-slot:content>
-      <ProxiesContent :render-proxies="renderProxies" />
+      <ProxiesContent
+        :name="targetGroup"
+        :now="targetGroupNow"
+        :render-proxies="renderProxies"
+      />
     </template>
   </CollapseCard>
 </template>
@@ -75,12 +79,12 @@ import { useRenderProxyList } from '@/composables/use-render-proxy-list'
 import { notifyRequestError } from '@/helper/request-error'
 import { fromNow, prettyBytesHelper } from '@/helper/utils'
 import { fetchProxies } from '@/assembly/proxies'
-import { proxyProviederList } from '@/assembly/proxies'
+import { proxyGroupList, proxyMap, proxyProviederList } from '@/assembly/proxies'
 import { ArrowPathIcon, BoltIcon } from '@heroicons/vue/24/outline'
 import dayjs from 'dayjs'
 import { toFinite } from 'lodash'
 import { twMerge } from 'tailwind-merge'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CollapseCard from '../common/CollapseCard.vue'
 import ProxiesContent from './ProxiesContent.vue'
@@ -95,6 +99,33 @@ const proxyProvider = computed(() =>
 )
 const allProxies = computed(() => proxyProvider.value.proxies.map((node) => node.name) ?? [])
 const { renderProxies, proxiesCount } = useRenderProxyList(allProxies)
+
+// 哪些组在用这个订阅：按节点名重合度排序
+const candidates = computed(() => {
+  const names = new Set(allProxies.value)
+  return proxyGroupList.value
+    .map((name) => {
+      const group = proxyMap.value[name]
+      const overlap = (group?.all ?? []).filter((node) => names.has(node)).length
+      return { name, overlap }
+    })
+    .filter((item) => item.overlap > 0)
+    .sort((a, b) => b.overlap - a.overlap)
+})
+
+// 写死切到「固定」组；没有这个组就退回重合度最高的
+const pickTarget = (list: { name: string }[]) =>
+  list.find((item) => item.name.includes('固定'))?.name ?? list[0]?.name ?? ''
+
+const targetGroup = ref(pickTarget(candidates.value))
+watch(candidates, (list) => {
+  if (!list.some((item) => item.name === targetGroup.value)) {
+    targetGroup.value = pickTarget(list)
+  }
+})
+const targetGroupNow = computed(() =>
+  targetGroup.value ? proxyMap.value[targetGroup.value]?.now : undefined,
+)
 
 const subscriptionInfo = computed(() => {
   const info = proxyProvider.value.subscriptionInfo

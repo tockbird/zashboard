@@ -1,5 +1,6 @@
 import { can } from '@/assembly/backend'
 import { activeConnections, disconnectAll, disconnectById, isPaused } from '@/assembly/connections'
+import BindDialog from '@/components/connections/BindDialog.vue'
 import { useCtrlsBar } from '@/composables/use-ctrls-bar'
 import { useTooltip } from '@/composables/use-tooltip'
 import {
@@ -39,6 +40,7 @@ import {
   BarsArrowUpIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  CpuChipIcon,
   FunnelIcon,
   LinkIcon,
   LinkSlashIcon,
@@ -100,6 +102,7 @@ export default defineComponent({
     const { t } = useI18n()
     const router = useRouter()
     const settingsModel = ref(false)
+    const bindDialogOpen = ref(false)
     const { showTip, updateTip } = useTooltip()
     const { isLargeCtrlsBar } = useCtrlsBar(() => (isConnectionCard.value ? 860 : 720))
 
@@ -190,6 +193,19 @@ export default defineComponent({
             )}
           </button>
         ) : null
+
+      const bindModal = (
+        <>
+          <button
+            class="btn btn-circle btn-sm"
+            title={t('bindDevice')}
+            onClick={() => (bindDialogOpen.value = true)}
+          >
+            <CpuChipIcon class="h-4 w-4" />
+          </button>
+          <BindDialog v-model={bindDialogOpen.value} />
+        </>
+      )
 
       const settingsModal = (
         <>
@@ -335,6 +351,7 @@ export default defineComponent({
             <ConnectionTabs />
             {!isConnectionCard.value && (
               <div class="flex items-center gap-1">
+                {bindModal}
                 {settingsModal}
                 {buttons}
               </div>
@@ -344,6 +361,7 @@ export default defineComponent({
             <div class="flex w-full items-center gap-2">
               {sortForCards}
               {toggleGroupsButton}
+              {bindModal}
               {settingsModal}
               {buttons}
             </div>
@@ -356,6 +374,7 @@ export default defineComponent({
       ) : (
         <div class="flex items-center gap-2 p-2">
           <ConnectionTabs />
+          {bindModal}
           {isConnectionCard.value && sortForCards}
           <SourceIPFilter class="w-40" />
           <div class="flex flex-1">{searchInput}</div>

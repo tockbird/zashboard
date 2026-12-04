@@ -243,7 +243,7 @@ type TabType = 'overview' | 'raw' | 'proxies' | 'flow'
 const tabLabel: Record<TabType, string> = {
   overview: 'overview',
   raw: 'rawData',
-  proxies: 'proxies',
+  proxies: 'chains',
   flow: 'daeFlowTrace',
 }
 const activeTab = ref<TabType>('overview')
