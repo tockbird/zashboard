@@ -2,33 +2,53 @@
   <DialogWrapper
     v-model="open"
     :title="t('subStoreAdd')"
-    box-class="w-full max-w-md"
+    box-class="w-full max-w-sm"
   >
-    <div class="flex flex-col gap-3">
-      <input
-        v-model="draft.name"
-        class="input input-sm"
-        :placeholder="t('subStoreName')"
-      />
-      <textarea
-        v-model="draft.url"
-        class="textarea textarea-sm min-h-20 font-mono text-xs"
-        :placeholder="t('subStoreUrl')"
-      />
+    <form
+      class="flex flex-col gap-3"
+      @submit.prevent="submit"
+    >
+      <label class="grid gap-1.5">
+        <span class="text-xs font-medium opacity-60">{{ t('subStoreName') }}</span>
+        <input
+          v-model="draft.name"
+          class="input input-sm w-full"
+          :placeholder="t('subStoreName')"
+          autocomplete="off"
+          autofocus
+        />
+      </label>
+
+      <label class="grid gap-1.5">
+        <span class="text-xs font-medium opacity-60">{{ t('subStoreUrl') }}</span>
+        <input
+          v-model="draft.url"
+          type="url"
+          class="input input-sm w-full font-mono text-xs"
+          :placeholder="t('subStoreUrl')"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+      </label>
+
       <div
         v-if="errorMessage"
-        class="text-error text-xs break-all"
+        class="text-error text-xs leading-relaxed"
       >
         {{ errorMessage }}
       </div>
-      <button
-        class="btn btn-primary btn-sm"
-        :disabled="saving"
-        @click="submit"
-      >
-        {{ t('subStoreAdd') }}
-      </button>
-    </div>
+
+      <div class="flex justify-end pt-1">
+        <button
+          type="submit"
+          class="btn btn-primary btn-sm min-w-24"
+          :disabled="saving"
+        >
+          {{ t('subStoreAdd') }}
+        </button>
+      </div>
+    </form>
   </DialogWrapper>
 </template>
 
