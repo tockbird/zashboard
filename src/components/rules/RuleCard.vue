@@ -70,12 +70,7 @@
             @change="toggleRuleDisabledHandler"
             @click.stop
           />
-          <span
-            v-if="isFixedProxy"
-            class="badge badge-ghost badge-xs"
-          >
-            PROXY
-          </span>
+          <RuleProxyLabel v-if="isFixedProxy" />
           <ProxyChainPath
             v-else
             :proxy="rule.proxy"
@@ -135,6 +130,7 @@ import { useI18n } from 'vue-i18n'
 import HighlightText from '../common/HighlightText.vue'
 import ProxyChainPath from '../common/ProxyChainPath.vue'
 import ProxyGroup from '../proxies/ProxyGroup.vue'
+import RuleProxyLabel from './RuleProxyLabel.vue'
 
 const props = defineProps<{
   rule: Rule

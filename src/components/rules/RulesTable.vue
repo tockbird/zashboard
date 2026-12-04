@@ -54,6 +54,7 @@ import HighlightText from '@/components/common/HighlightText.vue'
 import ProxyChainPath from '@/components/common/ProxyChainPath.vue'
 import VirtualTable from '@/components/common/VirtualTable.vue'
 import ProxyGroupPanel from '@/components/proxies/ProxyGroupPanel.vue'
+import RuleProxyLabel from '@/components/rules/RuleProxyLabel.vue'
 import { proxyGroupList } from '@/assembly/proxies'
 import { fetchRules, rules, updateRuleProvider } from '@/assembly/rules'
 import { useRuleHitTooltip } from '@/composables/use-rule-hit-tooltip'
@@ -199,7 +200,7 @@ const ruleColumns: ColumnDef<Rule>[] = [
     accessorFn: (rule) => rule.proxy,
     cell: ({ row }) =>
       isFixedProxyRule(row.original)
-        ? h('span', { class: 'badge badge-ghost badge-xs' }, 'PROXY')
+        ? h(RuleProxyLabel)
         : h(ProxyChainPath, {
             proxy: row.original.proxy,
             collapsed: true,
