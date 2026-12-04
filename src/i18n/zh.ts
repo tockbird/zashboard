@@ -23,6 +23,7 @@ const zh: LANG_MESSAGE = {
   proxyDomains: '域名规则',
   rules: '规则',
   connections: '连接',
+  currentNode: '当前节点',
   logs: '日志',
 
   default: '默认',

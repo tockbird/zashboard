@@ -23,6 +23,7 @@ const zhTW: LANG_MESSAGE = {
   proxyDomains: '網域規則',
   rules: '規則',
   connections: '連接',
+  currentNode: '目前節點',
   logs: '日誌',
 
   default: '預設',

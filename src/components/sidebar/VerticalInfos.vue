@@ -13,7 +13,11 @@
           :class="item.iconClass"
           aria-hidden="true"
         />
-        <span class="sidebar-stat-value">{{ item.value }}</span>
+        <span
+          class="sidebar-stat-value"
+          :class="item.valueClass"
+          >{{ item.value }}</span
+        >
         <span
           v-if="item.unit"
           class="sidebar-stat-unit"
@@ -94,6 +98,13 @@ const { showTip } = useTooltip()
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: color-mix(in srgb, var(--color-base-content) 88%, transparent);
+}
+
+.sidebar-stat-value-compact {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
 }
 
 .sidebar-stat-unit {

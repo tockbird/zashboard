@@ -23,6 +23,7 @@ const en = {
   proxyDomains: 'Domain rules',
   rules: 'Rules',
   connections: 'Connections',
+  currentNode: 'Current node',
   logs: 'Logs',
 
   default: 'Default',

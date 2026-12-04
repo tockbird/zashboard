@@ -24,6 +24,7 @@ const ru: LANG_MESSAGE = {
   proxyDomains: 'Правила доменов',
   rules: 'Правила',
   connections: 'Подключения',
+  currentNode: 'Текущий узел',
   logs: 'Журнал',
 
   default: 'По умолчанию',
