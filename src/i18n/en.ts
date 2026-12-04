@@ -5,14 +5,14 @@ const en = {
   addDomain: 'Add',
   expand: 'Expand',
   collapse: 'Collapse',
-  autoSwitchFixedProxy: 'Auto-switch fixed node',
+  autoSwitchFixedProxy: 'Auto-switch node',
   autoSwitchFixedProxyHint:
     'Switch when the current node exceeds the threshold and a faster node is available',
   autoSwitchFixedProxyEnable: 'Enable periodic check',
   autoSwitchFixedProxyInterval: 'Check interval',
   autoSwitchFixedProxyThreshold: 'Latency threshold',
   autoSwitchFixedProxyImprovement: 'Minimum improvement',
-  autoSwitchFixedProxyDone: 'Switched fixed node from {from} to {to}',
+  autoSwitchFixedProxyDone: 'Switched node from {from} to {to}',
   domainPlaceholder: 'Domain, e.g. openai.com',
   domainHint:
     'Each domain rule is either direct or proxied; proxied traffic uses the 🔒 Fixed group',
