@@ -2,7 +2,7 @@
   <DialogWrapper
     v-model="open"
     :title="t('subStoreAdd')"
-    box-class="w-full max-w-sm"
+    box-class="w-full max-w-xl"
   >
     <form
       class="flex flex-col gap-3"
