@@ -5,6 +5,8 @@ const zhTW: LANG_MESSAGE = {
   overview: '概覽',
   proxies: '訂閱',
   addDomain: '新增',
+  expand: '展開',
+  collapse: '收起',
   domainPlaceholder: '網域，如 openai.com',
   domainHint: '每條網域規則只有直連和代理兩種選擇；代理走 🔒 固定，其餘依原規則處理',
   domainEmpty: '還沒有新增網域',

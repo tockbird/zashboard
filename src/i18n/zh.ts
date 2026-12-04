@@ -5,6 +5,8 @@ const zh: LANG_MESSAGE = {
   overview: '概览',
   proxies: '订阅',
   addDomain: '添加',
+  expand: '展开',
+  collapse: '收起',
   domainPlaceholder: '域名，如 openai.com',
   domainHint: '每条域名规则只有直连和代理两种选择；代理走 🔒 固定，其余按原规则处理',
   domainEmpty: '还没有添加域名',

@@ -3,6 +3,8 @@ const en = {
   overview: 'Overview',
   proxies: 'Subscriptions',
   addDomain: 'Add',
+  expand: 'Expand',
+  collapse: 'Collapse',
   domainPlaceholder: 'Domain, e.g. openai.com',
   domainHint:
     'Each domain rule is either direct or proxied; proxied traffic uses the 🔒 Fixed group',

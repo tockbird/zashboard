@@ -5,6 +5,8 @@ const ru: LANG_MESSAGE = {
   overview: 'Обзор',
   proxies: 'Подписки',
   addDomain: 'Добавить',
+  expand: 'Развернуть',
+  collapse: 'Свернуть',
   domainPlaceholder: 'Домен, напр. openai.com',
   domainHint: 'Каждое правило домена — прямое или через прокси; прокси использует группу 🔒 Fixed',
   domainEmpty: 'Пока нет доменов',

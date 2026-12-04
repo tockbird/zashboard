@@ -34,6 +34,20 @@
           >
             <ArrowPathIcon class="h-3.5 w-3.5 opacity-60" />
           </button>
+          <button
+            class="btn btn-circle btn-ghost btn-sm z-30"
+            :title="isExpanded ? t('collapse') : t('expand')"
+            @click.stop="toggleExpanded"
+          >
+            <ChevronUpIcon
+              v-if="isExpanded"
+              class="h-3.5 w-3.5 opacity-60"
+            />
+            <ChevronDownIcon
+              v-else
+              class="h-3.5 w-3.5 opacity-60"
+            />
+          </button>
         </div>
       </div>
       <div class="mt-2 space-y-1.5">
@@ -80,10 +94,11 @@ import { notifyRequestError } from '@/helper/request-error'
 import { fromNow, prettyBytesHelper } from '@/helper/utils'
 import { fetchProxies } from '@/assembly/proxies'
 import { proxyGroupList, proxyMap, proxyProviederList } from '@/assembly/proxies'
-import { ArrowPathIcon, BoltIcon } from '@heroicons/vue/24/outline'
+import { ArrowPathIcon, BoltIcon, ChevronDownIcon, ChevronUpIcon } from '@heroicons/vue/24/outline'
 import dayjs from 'dayjs'
 import { toFinite } from 'lodash'
 import { twMerge } from 'tailwind-merge'
+import { collapseGroupMap } from '@/store/settings'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CollapseCard from '../common/CollapseCard.vue'
@@ -93,6 +108,12 @@ import ProxyPreview from './ProxyPreview.vue'
 const props = defineProps<{
   name: string
 }>()
+
+const { t } = useI18n()
+const isExpanded = computed(() => collapseGroupMap.value[props.name] !== false)
+const toggleExpanded = () => {
+  collapseGroupMap.value[props.name] = !isExpanded.value
+}
 
 const proxyProvider = computed(() =>
   proxyProviederList.value.find((group) => group.name === props.name)!,
@@ -137,7 +158,6 @@ const subscriptionInfo = computed(() => {
       return null
     }
 
-    const { t } = useI18n()
     const total = prettyBytesHelper(Total, { binary: true })
     const used = prettyBytesHelper(Download + Upload, { binary: true })
     const percentage = toFinite((((Download + Upload) / Total) * 100).toFixed(2))
