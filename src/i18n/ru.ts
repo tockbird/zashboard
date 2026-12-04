@@ -124,7 +124,7 @@ const ru: LANG_MESSAGE = {
   defaultTheme: 'Тема по умолчанию',
   darkTheme: 'Темная тема',
   proxyProvider: 'Подписки',
-  ruleProvider: 'Провайдер правил',
+  ruleProvider: 'Набор правил',
   expire: 'Истекает',
   noExpire: 'Нет',
   updated: 'Обновлено',

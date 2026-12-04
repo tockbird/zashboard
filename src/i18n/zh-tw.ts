@@ -124,7 +124,7 @@ const zhTW: LANG_MESSAGE = {
   defaultTheme: '預設主題',
   darkTheme: '深色主題',
   proxyProvider: '訂閱',
-  ruleProvider: '規則提供商',
+  ruleProvider: '規則集',
   expire: '到期時間',
   noExpire: '不限時',
   updated: '更新於',

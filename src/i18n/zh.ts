@@ -124,7 +124,7 @@ const zh: LANG_MESSAGE = {
   defaultTheme: '默认主题',
   darkTheme: '深色主题',
   proxyProvider: '订阅',
-  ruleProvider: '规则提供商',
+  ruleProvider: '规则集',
   expire: '到期时间',
   noExpire: '不限时',
   updated: '更新于',

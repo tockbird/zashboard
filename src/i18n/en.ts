@@ -122,7 +122,7 @@ const en = {
   defaultTheme: 'Default theme',
   darkTheme: 'Dark theme',
   proxyProvider: 'Subscriptions',
-  ruleProvider: 'Rule provider',
+  ruleProvider: 'Rule set',
   expire: 'Expires',
   noExpire: 'No expiry',
   updated: 'Updated',
