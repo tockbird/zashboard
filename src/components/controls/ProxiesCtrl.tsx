@@ -1,5 +1,4 @@
 import { can } from '@/assembly/backend'
-import { configs, updateConfigs } from '@/assembly/config'
 import {
   allProxiesLatencyTest,
   fetchProxies,
@@ -39,7 +38,6 @@ import {
   RectangleStackIcon,
   WrenchScrewdriverIcon,
 } from '@heroicons/vue/24/outline'
-import { every } from 'lodash'
 import { computed, defineComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -86,18 +84,6 @@ export default defineComponent({
     const foldersUiVisible = computed(
       () => isProxyFolderModeActive.value && proxiesTabShow.value === PROXY_TAB_TYPE.GROUPS,
     )
-
-    const defaultModes = ['direct', 'rule', 'global']
-    const modeList = computed(() => {
-      return configs.value?.['mode-list'] || configs.value?.['modes'] || defaultModes
-    })
-    const needTranslateModes = computed(() => {
-      return every(modeList.value, (mode) => defaultModes.includes(mode.toLowerCase()))
-    })
-
-    const handlerModeChange = (mode: string) => {
-      updateConfigs({ mode })
-    }
 
     const handlerClickLatencyTestAll = async () => {
       if (isAllLatencyTesting.value) return
@@ -161,18 +147,6 @@ export default defineComponent({
             <ArrowPathIcon class={['h-4 w-4', isUpgrading.value && 'animate-spin']} />
           </button>
         )
-      const modeSelect = configs.value && can('configPatch') && (
-        <SelectInput
-          class={['select select-sm', isLargeCtrlsBar.value ? 'min-w-40' : 'min-w-24']}
-          modelValue={configs.value.mode}
-          onUpdate:modelValue={(value) => (configs.value!.mode = value as string)}
-          onChange={(value) => handlerModeChange(value as string)}
-          options={modeList.value.map((value) => ({
-            value,
-            label: needTranslateModes.value ? t(value.toLowerCase()) : value,
-          }))}
-        />
-      )
       const sort = (
         <SelectInput
           class={['select select-sm']}
@@ -377,7 +351,6 @@ export default defineComponent({
             </div>
           )}
           <div class="flex w-full gap-2">
-            {modeSelect}
             {searchInput}
             {settingsModal}
             {addButton}
@@ -389,7 +362,6 @@ export default defineComponent({
       ) : (
         <div class="flex gap-2 p-2">
           {hasProviders.value && tabs}
-          {modeSelect}
           <div class="flex flex-1">{searchInput}</div>
           {upgradeAllIcon}
           {settingsModal}
