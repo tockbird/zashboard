@@ -14,7 +14,6 @@
         {{ t('deviceRefresh') }}
       </button>
     </div>
-    <div class="text-xs opacity-60">{{ t('devicePanelHint') }}</div>
 
     <div
       v-if="errorMessage"
