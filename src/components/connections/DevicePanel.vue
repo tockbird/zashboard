@@ -36,9 +36,46 @@
         class="border-base-content/10 bg-base-200/40 flex flex-col gap-2 rounded-lg border p-3"
       >
         <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <div class="font-mono text-sm">{{ device.ip }}</div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1">
+              <input
+                v-if="editingIp === device.ip"
+                v-model="draftName"
+                class="input input-xs min-w-0 flex-1"
+                :placeholder="device.ip"
+                @keydown.enter="saveRename(device)"
+                @keydown.esc="cancelRename"
+                @blur="saveRename(device)"
+                autofocus
+              />
+              <template v-else>
+                <span
+                  class="min-w-0 truncate text-sm font-semibold"
+                  :class="labelOf(device.ip) ? '' : 'font-mono'"
+                >
+                  {{ labelOf(device.ip) || device.ip }}
+                </span>
+                <button
+                  class="btn btn-circle btn-ghost btn-xs shrink-0 opacity-60"
+                  :title="t('deviceRename')"
+                  @click="startRename(device)"
+                >
+                  <PencilSquareIcon class="h-3 w-3" />
+                </button>
+                <button
+                  v-if="labelOf(device.ip)"
+                  class="btn btn-circle btn-ghost btn-xs shrink-0 opacity-60"
+                  :title="t('deviceRenameClear')"
+                  @click="clearRename(device)"
+                >
+                  <XMarkIcon class="h-3 w-3" />
+                </button>
+              </template>
+            </div>
             <div class="truncate text-xs opacity-50">
+              <template v-if="labelOf(device.ip)">
+                <span class="font-mono">{{ device.ip }}</span> ·
+              </template>
               {{ device.hostname || '—' }} · {{ device.count }} {{ t('deviceConnections') }}
             </div>
           </div>
@@ -90,9 +127,13 @@ import {
 import { activeConnections, closedConnections } from '@/assembly/connections'
 import { getConnectionHostname, getConnectionSourceIP } from '@/helper'
 import { showNotification } from '@/helper/notification'
+import { sourceIPLabelList } from '@/store/settings'
+import { activeBackend } from '@/store/setup'
 import type { Connection } from '@/types'
+import { PencilSquareIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { v4 as uuid } from 'uuid'
 
 const { t } = useI18n()
 
@@ -108,6 +149,8 @@ const loading = ref(false)
 const savingIp = ref('')
 const errorMessage = ref('')
 const query = ref('')
+const editingIp = ref('')
+const draftName = ref('')
 
 type DeviceItem = {
   ip: string
@@ -173,14 +216,58 @@ const allDevices = computed<DeviceItem[]>(() => {
   })
 })
 
+/** 读取设备自定义名称（沿用面板的「设备标签」机制，日志里也会同步显示） */
+const labelOf = (ip: string) => {
+  const backendUuid = activeBackend.value?.uuid as string
+  const item = sourceIPLabelList.value.find(
+    (entry) => entry.key === ip && (!entry.scope || entry.scope.includes(backendUuid)),
+  )
+
+  return item?.label ?? ''
+}
+
 const devices = computed<DeviceItem[]>(() => {
   const keyword = query.value.trim().toLowerCase()
   if (!keyword) return allDevices.value
   return allDevices.value.filter(
     (device) =>
-      device.ip.toLowerCase().includes(keyword) || device.hostname.toLowerCase().includes(keyword),
+      device.ip.toLowerCase().includes(keyword) ||
+      device.hostname.toLowerCase().includes(keyword) ||
+      labelOf(device.ip).toLowerCase().includes(keyword),
   )
 })
+
+const startRename = (device: DeviceItem) => {
+  editingIp.value = device.ip
+  draftName.value = labelOf(device.ip)
+}
+
+const cancelRename = () => {
+  editingIp.value = ''
+  draftName.value = ''
+}
+
+const saveRename = (device: DeviceItem) => {
+  if (editingIp.value !== device.ip) return
+
+  const name = draftName.value.trim()
+  const index = sourceIPLabelList.value.findIndex((entry) => entry.key === device.ip)
+
+  if (!name) {
+    if (index !== -1) sourceIPLabelList.value.splice(index, 1)
+  } else if (index !== -1) {
+    sourceIPLabelList.value[index] = { ...sourceIPLabelList.value[index], label: name }
+  } else {
+    sourceIPLabelList.value.push({ key: device.ip, label: name, id: uuid() })
+  }
+
+  cancelRename()
+}
+
+const clearRename = (device: DeviceItem) => {
+  const index = sourceIPLabelList.value.findIndex((entry) => entry.key === device.ip)
+  if (index !== -1) sourceIPLabelList.value.splice(index, 1)
+}
 
 const setMode = async (device: DeviceItem, mode: DeviceMode) => {
   if (device.mode === mode && device.saved) return
