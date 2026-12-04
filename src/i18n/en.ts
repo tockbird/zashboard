@@ -730,6 +730,8 @@ const en = {
   deviceRules: 'Rule-based',
   deviceGlobal: 'Global proxy',
   deviceCurrent: 'Current',
+  deviceMode: 'Mode',
+  deviceLastHost: 'Last host',
   deviceConnections: 'connections',
   deviceNoDevices: 'No connected devices yet',
   deviceSaved: 'Saved',

@@ -732,6 +732,8 @@ const ru: LANG_MESSAGE = {
   deviceRules: 'По правилам',
   deviceGlobal: 'Глобальный прокси',
   deviceCurrent: 'Сейчас',
+  deviceMode: 'Режим',
+  deviceLastHost: 'Последний хост',
   deviceConnections: 'подключений',
   deviceNoDevices: 'Нет записей об устройствах',
   deviceSaved: 'Сохранено',

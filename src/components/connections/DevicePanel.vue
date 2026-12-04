@@ -25,45 +25,60 @@
       {{ t('deviceNoDevices') }}
     </div>
 
-    <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+    <div class="border-base-content/10 divide-base-content/10 overflow-hidden rounded-lg border">
+      <div
+        class="bg-base-200/60 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 text-xs opacity-60 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_4rem_auto]"
+      >
+        <span>IP</span>
+        <span class="hidden md:block">{{ t('deviceLastHost') }}</span>
+        <span class="hidden text-right md:block">{{ t('deviceConnections') }}</span>
+        <span class="text-right">{{ t('deviceMode') }}</span>
+      </div>
+
       <div
         v-for="device in devices"
         :key="device.ip"
-        class="border-base-content/10 bg-base-200/40 flex flex-col gap-2 rounded-lg border p-3"
+        class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t px-3 py-2 text-sm md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_4rem_auto]"
       >
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <div class="font-mono text-sm">{{ device.ip }}</div>
-            <div class="truncate text-xs opacity-50">
-              {{ device.hostname || '—' }} · {{ device.count }} {{ t('deviceConnections') }}
-            </div>
+        <div class="min-w-0">
+          <div class="truncate font-mono">{{ device.ip }}</div>
+          <div class="truncate text-xs opacity-50 md:hidden">
+            {{ device.hostname || '—' }} · {{ device.count }} {{ t('deviceConnections') }}
           </div>
+        </div>
+
+        <div
+          class="hidden truncate text-xs opacity-60 md:block"
+          :title="device.hostname"
+        >
+          {{ device.hostname || '—' }}
+        </div>
+        <div class="hidden text-right text-xs opacity-60 md:block">
+          {{ device.count }}
+        </div>
+
+        <div class="flex items-center justify-end gap-2">
           <span
             v-if="device.saved"
-            class="badge badge-success badge-xs shrink-0"
+            class="badge badge-success badge-xs hidden lg:inline-flex"
           >
             {{ t('deviceSaved') }}
           </span>
-        </div>
-
-        <div class="join w-full">
-          <button
-            v-for="mode in modes"
-            :key="mode"
-            class="btn join-item btn-xs flex-1"
-            :class="device.mode === mode ? 'btn-primary' : 'btn-ghost'"
-            :disabled="savingIp === device.ip"
-            @click="setMode(device, mode)"
-          >
-            {{ t(modeLabel[mode]) }}
-          </button>
-        </div>
-
-        <div class="flex items-center justify-between text-xs opacity-50">
-          <span>{{ t('deviceCurrent') }}: {{ t(modeLabel[device.mode]) }}</span>
+          <div class="join shrink-0">
+            <button
+              v-for="mode in modes"
+              :key="mode"
+              class="btn join-item btn-xs"
+              :class="device.mode === mode ? 'btn-primary' : 'btn-ghost'"
+              :disabled="savingIp === device.ip"
+              @click="setMode(device, mode)"
+            >
+              {{ t(modeLabel[mode]) }}
+            </button>
+          </div>
           <button
             v-if="device.saved"
-            class="link link-hover text-error"
+            class="btn btn-ghost btn-xs text-error shrink-0"
             :disabled="savingIp === device.ip"
             @click="reset(device)"
           >
