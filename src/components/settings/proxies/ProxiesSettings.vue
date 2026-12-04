@@ -102,6 +102,52 @@
         <GroupTestUrlsSettings />
       </div>
     </template>
+    <div class="settings-section-label">
+      {{ $t('autoSwitchFixedProxy') }}
+    </div>
+    <p class="text-xs leading-relaxed opacity-50">
+      {{ $t('autoSwitchFixedProxyHint') }}
+    </p>
+    <div class="settings-grid">
+      <div class="setting-item">
+        <div class="setting-item-label">{{ $t('autoSwitchFixedProxyEnable') }}</div>
+        <input
+          class="toggle"
+          type="checkbox"
+          v-model="autoSwitchFixedProxy"
+        />
+      </div>
+      <div class="setting-item">
+        <div class="setting-item-label">{{ $t('autoSwitchFixedProxyInterval') }}</div>
+        <input
+          v-model.number="autoSwitchFixedProxyInterval"
+          type="number"
+          min="1"
+          class="input input-sm w-20"
+        />
+        min
+      </div>
+      <div class="setting-item">
+        <div class="setting-item-label">{{ $t('autoSwitchFixedProxyThreshold') }}</div>
+        <input
+          v-model.number="autoSwitchFixedProxyThreshold"
+          type="number"
+          min="0"
+          class="input input-sm w-20"
+        />
+        ms
+      </div>
+      <div class="setting-item">
+        <div class="setting-item-label">{{ $t('autoSwitchFixedProxyImprovement') }}</div>
+        <input
+          v-model.number="autoSwitchFixedProxyImprovement"
+          type="number"
+          min="0"
+          class="input input-sm w-20"
+        />
+        ms
+      </div>
+    </div>
     <template v-if="hasVisibleProxyStyleItems">
       <div class="settings-section-label">
         {{ $t('settingsSectionProxyDisplay') }}
@@ -220,6 +266,10 @@ import { FOLDER_MODE, PROXY_CARD_SIZE, PROXY_PREVIEW_TYPE, SPEEDTEST_MODE } from
 import { useTooltip } from '@/composables/use-tooltip'
 import { getMinCardWidth } from '@/helper/utils'
 import {
+  autoSwitchFixedProxy,
+  autoSwitchFixedProxyImprovement,
+  autoSwitchFixedProxyInterval,
+  autoSwitchFixedProxyThreshold,
   displayGlobalByMode,
   independentLatencyTest,
   IPv6test,

@@ -315,6 +315,19 @@ export const proxyFolderMode = useStorage<FOLDER_MODE>(
 )
 
 export const speedtestUrl = useStorage<string>('config/speedtest-url', TEST_URL)
+export const autoSwitchFixedProxy = useStorage<boolean>('config/auto-switch-fixed-proxy', false)
+export const autoSwitchFixedProxyInterval = useStorage<number>(
+  'config/auto-switch-fixed-proxy-interval',
+  5,
+)
+export const autoSwitchFixedProxyThreshold = useStorage<number>(
+  'config/auto-switch-fixed-proxy-threshold',
+  300,
+)
+export const autoSwitchFixedProxyImprovement = useStorage<number>(
+  'config/auto-switch-fixed-proxy-improvement',
+  100,
+)
 export const independentLatencyTest = useStorage('config/independent-latency-test', false)
 export const speedtestTimeout = useStorage<number>('config/speedtest-timeout', 5000)
 export const speedtestMode = useStorage<SPEEDTEST_MODE>(

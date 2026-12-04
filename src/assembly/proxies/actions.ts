@@ -17,6 +17,9 @@ const getIPv6FromExtra = (proxy: Proxy) => {
 
 let fetchTime = 0
 
+/** 只取一次代理/策略组快照，不参与全局 fetchTime 竞争 */
+export const fetchProxiesSnapshot = async () => (await driver().proxies.fetch()).proxies
+
 export const fetchProxies = async () => {
   const nowTime = Date.now()
 

@@ -10,6 +10,7 @@ import DaeConfigModal from './components/settings/backend/DaeConfigModal.vue'
 import UpdateConfigModal from './components/settings/backend/UpdateConfigModal.vue'
 import UpgradeCoreModal from './components/settings/backend/UpgradeCoreModal.vue'
 import { useAppearanceVars } from './composables/use-appearance-vars'
+import { useAutoSwitchFixedProxy } from './composables/use-auto-switch-fixed-proxy'
 import { useOverscrollLock } from './composables/use-overscroll-lock'
 import { useThemeColor } from './composables/use-theme-color'
 import {
@@ -119,6 +120,7 @@ onMounted(async () => {
 
 useAppearanceVars()
 useKeyboard()
+useAutoSwitchFixedProxy()
 </script>
 
 <template>
