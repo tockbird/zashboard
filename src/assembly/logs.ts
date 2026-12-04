@@ -47,6 +47,20 @@ const createSourceIPMatchers = () => {
   return matchers
 }
 
+// 内核日志里的出口形如 `using 🔒 固定[V3-3457|美国|x2.0]`
+// 统一收敛成 `using PROXY`，同时去掉节点信息；直连类出口保持原样。
+const DIRECT_OUTBOUNDS = new Set(['DIRECT', 'REJECT', 'REJECT-DROP', 'PASS', 'COMPATIBLE'])
+const OUTBOUND_LABEL_REGEX = /using (.+?)(?:\[([^\]]*)\])?$/
+
+export const normalizeOutboundLabel = (payload: string) =>
+  payload.replace(OUTBOUND_LABEL_REGEX, (_match, policy: string) => {
+    const name = policy.trim()
+
+    if (DIRECT_OUTBOUNDS.has(name.toUpperCase())) return `using ${name}`
+
+    return 'using PROXY'
+  })
+
 let cancel: (() => void) | undefined
 
 export const initLogs = () => {
@@ -78,6 +92,7 @@ export const initLogs = () => {
       for (const [regex, label] of matchers) {
         payload = payload.replace(regex, label)
       }
+      payload = normalizeOutboundLabel(payload)
 
       pending.unshift({
         ...data,
