@@ -96,13 +96,12 @@ export default defineComponent({
       }
     }
 
-    const hasNotCollapsed = computed(() => {
-      return renderProxiesPageItems.value.some((name) => collapseGroupMap.value[name])
-    })
+    const allExpanded = ref(false)
 
     const handlerClickToggleCollapse = () => {
+      allExpanded.value = !allExpanded.value
       collapseGroupMap.value = Object.fromEntries(
-        renderProxiesPageItems.value.map((name) => [name, !hasNotCollapsed.value]),
+        renderProxiesPageItems.value.map((name) => [name, allExpanded.value]),
       )
     }
 
@@ -195,9 +194,10 @@ export default defineComponent({
               proxiesTabShow.value === PROXY_TAB_TYPE.GROUPS &&
               'max-sm:hidden',
           ]}
+          title={allExpanded.value ? t('collapse') : t('expand')}
           onClick={handlerClickToggleCollapse}
         >
-          {hasNotCollapsed.value ? (
+          {allExpanded.value ? (
             <ChevronUpIcon class="h-4 w-4" />
           ) : (
             <ChevronDownIcon class="h-4 w-4" />
