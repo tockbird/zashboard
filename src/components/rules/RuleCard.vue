@@ -70,11 +70,18 @@
             @change="toggleRuleDisabledHandler"
             @click.stop
           />
+          <span
+            v-if="isFixedProxy"
+            class="badge badge-ghost badge-xs"
+          >
+            PROXY
+          </span>
           <ProxyChainPath
+            v-else
             :proxy="rule.proxy"
             :selected="selected"
             :collapsed="isCollapsed"
-            :show-now-node="displayNowNodeInRule"
+            :show-now-node="false"
             :show-latency="displayLatencyInRule"
             :filter="rulesFilter"
             :interactive="!isCollapsed"
@@ -114,7 +121,7 @@ import { notifyRequestError } from '@/helper/request-error'
 import { useTooltip } from '@/composables/use-tooltip'
 import { proxyGroupList } from '@/assembly/proxies'
 import { fetchRules, updateRuleProvider } from '@/assembly/rules'
-import { displayLatencyInRule, displayNowNodeInRule } from '@/store/settings'
+import { displayLatencyInRule } from '@/store/settings'
 import type { Rule } from '@/types'
 import {
   ArrowPathIcon,
@@ -137,7 +144,10 @@ const props = defineProps<{
 const expandedRule = inject<Ref<string | null>>('expandedRule', ref(null))
 const ruleKey = computed(() => `${props.index}-${props.rule.payload}`)
 const isCollapsed = computed(() => expandedRule.value !== ruleKey.value)
-const isSelectable = computed(() => proxyGroupList.value.includes(props.rule.proxy))
+const isFixedProxy = computed(() => props.rule.proxy.includes('固定'))
+const isSelectable = computed(
+  () => !isFixedProxy.value && proxyGroupList.value.includes(props.rule.proxy),
+)
 const selected = ref('')
 
 const isExpanded = computed(() => isSelectable.value && !isCollapsed.value)

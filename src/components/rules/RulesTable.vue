@@ -32,7 +32,7 @@
         <ProxyChainPath
           :proxy="selectedRule.proxy"
           :selected="selectedGroup"
-          :show-now-node="displayNowNodeInRule"
+          :show-now-node="false"
           :show-latency="displayLatencyInRule"
           @update:selected="selectedGroup = $event"
         />
@@ -68,7 +68,7 @@ import {
 import { RULE_TAB_TYPE } from '@/constant'
 import { notifyRequestError } from '@/helper/request-error'
 import { fromNow, PROXIES_PARENT_CLASS } from '@/helper/utils'
-import { displayLatencyInRule, displayNowNodeInRule } from '@/store/settings'
+import { displayLatencyInRule } from '@/store/settings'
 import type { Rule, RuleProvider } from '@/types'
 import { ArrowPathIcon } from '@heroicons/vue/24/outline'
 import type { ColumnDef } from '@tanstack/vue-table'
@@ -95,8 +95,9 @@ const ruleColumnVisibility = computed(() => ({
 const updatingProviders = ref<string[]>([])
 const togglingRules = ref<string[]>([])
 
+const isFixedProxyRule = (rule: Rule) => rule.proxy.includes('固定')
 const isRuleSelectable = (rule: Rule) =>
-  proxyGroupList.value.includes(rule.proxy) && !isRuleDisabled(rule)
+  !isFixedProxyRule(rule) && proxyGroupList.value.includes(rule.proxy) && !isRuleDisabled(rule)
 
 const selectedRule = ref<Rule | null>(null)
 const selectedGroup = ref('')
@@ -197,14 +198,16 @@ const ruleColumns: ColumnDef<Rule>[] = [
     id: 'proxy',
     accessorFn: (rule) => rule.proxy,
     cell: ({ row }) =>
-      h(ProxyChainPath, {
-        proxy: row.original.proxy,
-        collapsed: true,
-        interactive: false,
-        showNowNode: displayNowNodeInRule.value,
-        showLatency: displayLatencyInRule.value,
-        filter: rulesFilter.value,
-      }),
+      isFixedProxyRule(row.original)
+        ? h('span', { class: 'badge badge-ghost badge-xs' }, 'PROXY')
+        : h(ProxyChainPath, {
+            proxy: row.original.proxy,
+            collapsed: true,
+            interactive: false,
+            showNowNode: false,
+            showLatency: displayLatencyInRule.value,
+            filter: rulesFilter.value,
+          }),
   },
   {
     header: () => t('ruleCount'),
