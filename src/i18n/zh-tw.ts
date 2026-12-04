@@ -712,8 +712,6 @@ const zhTW: LANG_MESSAGE = {
   deviceRules: '依規則代理',
   deviceGlobal: '全域代理',
   deviceCurrent: '目前',
-  deviceMode: '模式',
-  deviceLastHost: '最近存取',
   deviceConnections: '條連線',
   deviceNoDevices: '還沒有裝置連線記錄',
   deviceSaved: '已儲存',

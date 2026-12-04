@@ -712,8 +712,6 @@ const zh: LANG_MESSAGE = {
   deviceRules: '按规则代理',
   deviceGlobal: '全局代理',
   deviceCurrent: '当前',
-  deviceMode: '模式',
-  deviceLastHost: '最近访问',
   deviceConnections: '条连接',
   deviceNoDevices: '还没有设备连接记录',
   deviceSaved: '已保存',
