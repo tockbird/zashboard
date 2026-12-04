@@ -706,6 +706,19 @@ const zh: LANG_MESSAGE = {
   nodeNotInAnyGroup: '该节点没有被任何策略组引用。',
   subStoreProviderHint:
     '这里管理的是 Sub-Store 里的订阅源。内核要真正用上，还需在配置里有对应的 proxy-provider 引用，巡检任务会负责刷新它。',
+  devices: '设备',
+  devicePanelHint: '每台设备单独设置上网方式；全局代理走 🔒 固定组',
+  deviceDirect: '直连',
+  deviceRules: '按规则代理',
+  deviceGlobal: '全局代理',
+  deviceCurrent: '当前',
+  deviceConnections: '条连接',
+  deviceNoDevices: '还没有设备连接记录',
+  deviceSaved: '已保存',
+  deviceReset: '恢复默认',
+  deviceRefresh: '刷新',
+  deviceModeSaved: '设备模式已保存',
+  deviceModeReset: '已恢复默认模式',
 }
 
 export default zh

@@ -706,6 +706,19 @@ const zhTW: LANG_MESSAGE = {
   nodeNotInAnyGroup: '該節點沒有被任何策略組引用。',
   subStoreProviderHint:
     '這裡管理的是 Sub-Store 裡的訂閱來源。內核要真正用上，還需在設定裡有對應的 proxy-provider 引用，巡檢任務會負責刷新它。',
+  devices: '裝置',
+  devicePanelHint: '每台裝置單獨設定上網方式；全域代理走 🔒 固定群組',
+  deviceDirect: '直連',
+  deviceRules: '依規則代理',
+  deviceGlobal: '全域代理',
+  deviceCurrent: '目前',
+  deviceConnections: '條連線',
+  deviceNoDevices: '還沒有裝置連線記錄',
+  deviceSaved: '已儲存',
+  deviceReset: '還原預設',
+  deviceRefresh: '重新整理',
+  deviceModeSaved: '裝置模式已儲存',
+  deviceModeReset: '已還原預設模式',
 }
 
 export default zhTW

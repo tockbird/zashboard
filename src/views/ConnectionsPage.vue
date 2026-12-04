@@ -3,14 +3,17 @@
     class="relative flex size-full flex-col overflow-hidden"
     :style="!isConnectionCard && padding"
   >
-    <template v-if="isConnectionCard">
+    <ConnectionCtrl />
+    <template v-if="connectionTabShow === CONNECTION_TAB_TYPE.DEVICES">
+      <DevicePanel />
+    </template>
+    <template v-else-if="isConnectionCard">
       <ConnectionCardList />
     </template>
     <template v-else>
-      <ConnectionCtrl />
       <ConnectionTable />
     </template>
-    <ConnectionDetails />
+    <ConnectionDetails v-if="connectionTabShow !== CONNECTION_TAB_TYPE.DEVICES" />
   </div>
 </template>
 
@@ -18,11 +21,12 @@
 import { setConnectionGeoIPEnabled } from '@/api/connection-geoip'
 import ConnectionCardList from '@/components/connections/ConnectionCardList.vue'
 import ConnectionDetails from '@/components/connections/ConnectionDetails.vue'
+import DevicePanel from '@/components/connections/DevicePanel.vue'
 import ConnectionTable from '@/components/connections/ConnectionTable.vue'
 import ConnectionCtrl from '@/components/controls/ConnectionCtrl.tsx'
 import { usePaddingForViews } from '@/composables/use-padding-for-views'
-import { CONNECTIONS_TABLE_ACCESSOR_KEY } from '@/constant'
-import { connectionCardGroupKey } from '@/store/connections'
+import { CONNECTIONS_TABLE_ACCESSOR_KEY, CONNECTION_TAB_TYPE } from '@/constant'
+import { connectionCardGroupKey, connectionTabShow } from '@/store/connections'
 import { connectionCardLines, connectionTableColumns, isConnectionCard } from '@/store/settings'
 import { computed, onScopeDispose, watch } from 'vue'
 

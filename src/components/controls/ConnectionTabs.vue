@@ -74,7 +74,10 @@ const tabOptions = computed(() =>
   Object.values(CONNECTION_TAB_TYPE).map((tab) => ({
     value: tab,
     label: tabLabel(tab),
-    count: connectionTabShow.value === tab ? connectionsCount.value : undefined,
+    count:
+      connectionTabShow.value === tab && tab !== CONNECTION_TAB_TYPE.DEVICES
+        ? connectionsCount.value
+        : undefined,
     suffixIcon:
       tab === CONNECTION_TAB_TYPE.ALL && connectionTabShow.value === tab
         ? ChevronDownIcon

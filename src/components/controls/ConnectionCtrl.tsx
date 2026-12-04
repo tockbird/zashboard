@@ -5,6 +5,7 @@ import { useCtrlsBar } from '@/composables/use-ctrls-bar'
 import { useTooltip } from '@/composables/use-tooltip'
 import {
   CONNECTION_GROUPABLE_KEYS,
+  CONNECTION_TAB_TYPE,
   naturalSortDirection,
   ROUTE_NAME,
   SEARCH_HISTORY_LIMIT,
@@ -26,6 +27,7 @@ import {
   connectionFilter,
   connectionSortDirection,
   connectionSortType,
+  connectionTabShow,
   isClosedConnection,
   isClosedOnlyView,
   quickFilterEnabled,
@@ -345,44 +347,49 @@ export default defineComponent({
         </>
       )
 
-      const content = !isLargeCtrlsBar.value ? (
-        <div class="flex flex-wrap items-center gap-2 p-2">
-          <div class="flex w-full items-center justify-between gap-2">
+      const content =
+        connectionTabShow.value === CONNECTION_TAB_TYPE.DEVICES ? (
+          <div class="flex items-center gap-2 p-2">
             <ConnectionTabs />
-            {!isConnectionCard.value && (
-              <div class="flex items-center gap-1">
+          </div>
+        ) : !isLargeCtrlsBar.value ? (
+          <div class="flex flex-wrap items-center gap-2 p-2">
+            <div class="flex w-full items-center justify-between gap-2">
+              <ConnectionTabs />
+              {!isConnectionCard.value && (
+                <div class="flex items-center gap-1">
+                  {bindModal}
+                  {settingsModal}
+                  {buttons}
+                </div>
+              )}
+            </div>
+            {isConnectionCard.value && (
+              <div class="flex w-full items-center gap-2">
+                {sortForCards}
+                {toggleGroupsButton}
                 {bindModal}
                 {settingsModal}
                 {buttons}
               </div>
             )}
-          </div>
-          {isConnectionCard.value && (
-            <div class="flex w-full items-center gap-2">
-              {sortForCards}
-              {toggleGroupsButton}
-              {bindModal}
-              {settingsModal}
-              {buttons}
+            <div class="join w-full">
+              <SourceIPFilter class="join-item w-40" />
+              {searchInput}
             </div>
-          )}
-          <div class="join w-full">
-            <SourceIPFilter class="join-item w-40" />
-            {searchInput}
           </div>
-        </div>
-      ) : (
-        <div class="flex items-center gap-2 p-2">
-          <ConnectionTabs />
-          {bindModal}
-          {isConnectionCard.value && sortForCards}
-          <SourceIPFilter class="w-40" />
-          <div class="flex flex-1">{searchInput}</div>
-          {toggleGroupsButton}
-          {settingsModal}
-          {buttons}
-        </div>
-      )
+        ) : (
+          <div class="flex items-center gap-2 p-2">
+            <ConnectionTabs />
+            {bindModal}
+            {isConnectionCard.value && sortForCards}
+            <SourceIPFilter class="w-40" />
+            <div class="flex flex-1">{searchInput}</div>
+            {toggleGroupsButton}
+            {settingsModal}
+            {buttons}
+          </div>
+        )
 
       return <CtrlsBar>{content}</CtrlsBar>
     }

@@ -725,6 +725,20 @@ const ru: LANG_MESSAGE = {
   nodeNotInAnyGroup: 'Этот узел не используется ни одной группой.',
   subStoreProviderHint:
     'Здесь управляются источники подписок в Sub-Store. Ядро использует подписку только если на неё ссылается proxy-provider; задача синхронизации обновляет его автоматически.',
+  devices: 'Устройства',
+  devicePanelHint:
+    'Настройте режим для каждого устройства; глобальный прокси использует группу 🔒 Fixed',
+  deviceDirect: 'Прямое',
+  deviceRules: 'По правилам',
+  deviceGlobal: 'Глобальный прокси',
+  deviceCurrent: 'Сейчас',
+  deviceConnections: 'подключений',
+  deviceNoDevices: 'Нет записей об устройствах',
+  deviceSaved: 'Сохранено',
+  deviceReset: 'Сбросить',
+  deviceRefresh: 'Обновить',
+  deviceModeSaved: 'Режим устройства сохранён',
+  deviceModeReset: 'Режим устройства сброшен',
 }
 
 export default ru

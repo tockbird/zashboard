@@ -81,6 +81,42 @@ export const updateGroupAPI = async (name: string, payload: Partial<CreateGroupP
   return data as { ok: boolean; groups: string[] }
 }
 
+export type DeviceMode = 'direct' | 'rules' | 'global'
+
+export type DeviceRoute = {
+  ip: string
+  mode: DeviceMode
+}
+
+export const listDeviceModesAPI = async () => {
+  const res = await fetch(`${base()}/api/device-modes`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return (data.devices || []) as DeviceRoute[]
+}
+
+export const setDeviceModeAPI = async (ip: string, mode: DeviceMode) => {
+  const res = await fetch(`${base()}/api/device-modes`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ip, mode }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data as { ok: boolean; ip: string; mode: DeviceMode }
+}
+
+export const deleteDeviceModeAPI = async (ip: string) => {
+  const res = await fetch(`${base()}/api/device-modes`, {
+    method: 'DELETE',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ip }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data as { ok: boolean; ip: string }
+}
+
 export type Binding = { ip: string; group: string; noResolve?: boolean }
 
 export const listBindingsAPI = async () => {

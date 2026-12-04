@@ -724,6 +724,19 @@ const en = {
   nodeNotInAnyGroup: 'This node is not used by any proxy group.',
   subStoreProviderHint:
     'This manages subscription sources in Sub-Store. The core only uses one once a proxy provider references it; the sync task refreshes that provider automatically.',
+  devices: 'Devices',
+  devicePanelHint: 'Set the routing mode per device; global proxy uses the 🔒 Fixed group',
+  deviceDirect: 'Direct',
+  deviceRules: 'Rule-based',
+  deviceGlobal: 'Global proxy',
+  deviceCurrent: 'Current',
+  deviceConnections: 'connections',
+  deviceNoDevices: 'No connected devices yet',
+  deviceSaved: 'Saved',
+  deviceReset: 'Reset',
+  deviceRefresh: 'Refresh',
+  deviceModeSaved: 'Device mode saved',
+  deviceModeReset: 'Device mode reset',
 }
 
 export type LANG_MESSAGE = typeof en

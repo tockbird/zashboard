@@ -11,7 +11,8 @@
 | --- | --- |
 | `GET /api/health` | 探活，返回模板与运行态文件是否存在 |
 | `GET/POST/PATCH/DELETE /api/groups[...]` | 策略组增删改查（只动 `proxy-groups`） |
-| `GET/POST/DELETE /api/bindings` | 设备绑定，写 `SRC-IP-CIDR,<ip>/32,<组>,no-resolve` |
+| `GET/POST/DELETE /api/device-modes` | 设备模式：`direct` / `rules` / `global`，写进 `# BEGIN/END DEVICE-ROUTES` |
+| `GET/POST/DELETE /api/bindings` | 旧绑定接口，兼容用；新逻辑同 `/api/device-modes` |
 | `GET/POST/DELETE /api/domains` | 代理域名白名单，写进 `# BEGIN/END PROXY-DOMAINS` 注释块 |
 | `GET/POST/PATCH/DELETE /api/nodes` | 单节点增删改（转调 sub-store 的订阅接口） |
 
@@ -21,6 +22,7 @@
 - 写完后立刻 `PUT /configs?force=true` 热重载，并校验结果（组/规则是否真的出现）
 - 校验失败自动回滚到备份并再次重载
 - CORS 只放行 `ALLOWED_ORIGINS` 里的来源
+- 设备规则放在私网直连之后、代理域名规则之前；`rules` 模式不写规则，沿用全局规则
 
 ## 环境变量
 
@@ -33,6 +35,8 @@
 | `CORE` | `http://127.0.0.1:9999` | mihomo 控制接口 |
 | `SUBSTORE_URL` | 空 | sub-store 基址，含后端路径，用于节点接口 |
 | `NODES_SUB` | `my-nodes` | 节点清单落点（sub-store 里的本地订阅名） |
+| `ROUTING_FILE` | `/app/routing.json` | 设备模式持久化文件（部署时 `/app` 挂在 U 盘上） |
+| `GLOBAL_GROUP` | `🔒 固定` | 全局代理使用的策略组 |
 | `ALLOWED_ORIGINS` | 空（全放行） | 逗号分隔的面板来源 |
 
 ## 部署

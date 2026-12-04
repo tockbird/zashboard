@@ -31,6 +31,18 @@ const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
 const GROUP_TYPES = ['select', 'url-test', 'fallback', 'load-balance', 'relay']
 const KEEP_BACKUPS = 20
 
+// 设备路由：只保留三种模式，场景暂不做
+const ROUTING_FILE = process.env.ROUTING_FILE || '/app/routing.json'
+const GLOBAL_GROUP = process.env.GLOBAL_GROUP || '🔒 固定'
+const DEVICE_BLOCK_BEGIN = '# BEGIN DEVICE-ROUTES'
+const DEVICE_BLOCK_END = '# END DEVICE-ROUTES'
+const DEVICE_MODES = ['direct', 'rules', 'global']
+const PRIVATE_DIRECT_RULES = [
+  'IP-CIDR,127.0.0.0/8,DIRECT,no-resolve',
+  'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
+  'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
+]
+
 const log = (...args) => console.log(new Date().toISOString(), ...args)
 
 const cors = (req, res) => {
@@ -283,6 +295,176 @@ const parseBindings = (lines) => {
   return out
 }
 
+// ---------- 设备模式（直连 / 按规则代理 / 全局代理） ----------
+
+const normalizeIp = (ip) => {
+  const value = String(ip || '').trim()
+  return value.includes('/') ? value : `${value}/32`
+}
+
+const emptyRouting = () => ({ version: 1, devices: {} })
+
+const readRouting = async () => {
+  try {
+    const data = JSON.parse(await fsp.readFile(ROUTING_FILE, 'utf8'))
+    if (!data || typeof data !== 'object') return emptyRouting()
+    return {
+      version: 1,
+      devices: data.devices && typeof data.devices === 'object' ? data.devices : {},
+    }
+  } catch (error) {
+    if (error.code === 'ENOENT') return emptyRouting()
+    throw error
+  }
+}
+
+const writeRouting = async (data) => {
+  await fsp.mkdir(path.dirname(ROUTING_FILE), { recursive: true })
+  const temp = `${ROUTING_FILE}.tmp`
+  await fsp.writeFile(temp, `${JSON.stringify(data, null, 2)}\n`)
+  await fsp.rename(temp, ROUTING_FILE)
+}
+
+const deviceBlockBounds = (lines) => {
+  const begin = lines.findIndex((line) => line.trim() === DEVICE_BLOCK_BEGIN)
+  if (begin === -1) return null
+  const end = lines.findIndex((line, i) => i > begin && line.trim() === DEVICE_BLOCK_END)
+  return { begin, end: end === -1 ? begin : end }
+}
+
+// 首次上线时把旧版 SRC-IP-CIDR 绑定迁到 JSON 里，避免规则重复
+const migrateLegacyBindings = async (lines, routing) => {
+  const block = deviceBlockBounds(lines)
+  const legacy = parseBindings(lines).filter(
+    (item) => !block || item.lineIndex < block.begin || item.lineIndex > block.end,
+  )
+  let changed = false
+  for (const item of legacy) {
+    const ip = normalizeIp(item.ip)
+    if (routing.devices[ip]) continue
+    if (item.group === 'DIRECT') {
+      routing.devices[ip] = { mode: 'direct' }
+    } else if (item.group === GLOBAL_GROUP) {
+      routing.devices[ip] = { mode: 'global' }
+    } else {
+      // 旧绑定指向自定义组：暂时按全局代理处理，避免静默丢规则
+      routing.devices[ip] = { mode: 'global' }
+    }
+    changed = true
+  }
+  if (changed) await writeRouting(routing)
+  return routing
+}
+
+const resolveModeGroup = (mode) => {
+  if (mode === 'direct') return 'DIRECT'
+  if (mode === 'global') return GLOBAL_GROUP
+  return null // rules: 不写规则，沿用全局规则
+}
+
+const applyDeviceRoutes = async (routing) => {
+  const initial = (await fsp.readFile(TEMPLATE, 'utf8')).split('\n')
+  await migrateLegacyBindings(initial, routing)
+
+  const result = await applyRules(
+    (lines) => {
+      const bounds = rulesBounds(lines)
+      const indent = ruleIndent(lines, bounds)
+
+      // 清掉旧的受管块和散落的 SRC-IP-CIDR（由本服务接管）
+      const block = deviceBlockBounds(lines)
+      if (block) lines.splice(block.begin, block.end - block.begin + 1)
+      for (let i = lines.length - 1; i >= 0; i--) {
+        const raw = lines[i].trim()
+        if (!raw.startsWith('- ')) continue
+        if (raw.slice(2).toUpperCase().startsWith('SRC-IP-CIDR,')) lines.splice(i, 1)
+      }
+
+      // 私网直连必须先于设备规则，否则全局代理会把局域网也代理掉
+      const privateRules = PRIVATE_DIRECT_RULES.map((rule) => `${indent}- ${rule}`)
+      const rulesStart = rulesBounds(lines).start + 1
+      lines.splice(rulesStart, 0, ...privateRules)
+      for (let i = lines.length - 1; i >= rulesStart + privateRules.length; i--) {
+        if (!PRIVATE_DIRECT_RULES.some((rule) => lines[i].trim() === `- ${rule}`)) continue
+        lines.splice(i, 1)
+      }
+
+      const entries = []
+      for (const [rawIp, spec] of Object.entries(routing.devices || {})) {
+        const mode = DEVICE_MODES.includes(spec?.mode) ? spec.mode : 'rules'
+        const ip = normalizeIp(rawIp)
+        const group = resolveModeGroup(mode)
+        if (group) {
+          entries.push(`${indent}- SRC-IP-CIDR,${ip},${group},no-resolve`)
+        } else {
+          entries.push(`${indent}# ${ip} -> ${mode}`)
+        }
+      }
+
+      const insertAt = rulesBounds(lines).start + 1 + privateRules.length
+      lines.splice(insertAt, 0, DEVICE_BLOCK_BEGIN, ...entries, DEVICE_BLOCK_END)
+      return lines
+    },
+    (rules) =>
+      Object.entries(routing.devices || {}).every(([rawIp, spec]) => {
+        const mode = DEVICE_MODES.includes(spec?.mode) ? spec.mode : 'rules'
+        const group = resolveModeGroup(mode)
+        const ip = normalizeIp(rawIp)
+        if (!group) {
+          return !rules.some(
+            (r) =>
+              String(r.type).toLowerCase() === 'srcipcidr' &&
+              String(r.payload || '').includes(ip.split('/')[0]),
+          )
+        }
+        return coreRuleExists(rules, ip, group)
+      }),
+  )
+  return result
+}
+
+const setDeviceMode = async (res, payload, mode) => {
+  const ip = normalizeIp(payload.ip)
+  if (!ip || !/^[0-9.]+\/\d{1,2}$/.test(ip)) {
+    return json(res, 400, { error: 'ip 格式不对' })
+  }
+  if (!DEVICE_MODES.includes(mode)) return json(res, 400, { error: 'mode 不支持' })
+
+  if (mode === 'global') {
+    const names = await coreGroups()
+    if (!names.includes(GLOBAL_GROUP)) {
+      return json(res, 400, { error: `全局代理组 ${GLOBAL_GROUP} 不存在` })
+    }
+  }
+
+  const routing = await readRouting()
+  routing.devices[ip] = { mode }
+  const stamp = await backup()
+  try {
+    const result = await applyDeviceRoutes(routing)
+    if (!result.ok) {
+      await restore(stamp)
+      return json(res, 500, { error: result.reason, detail: result.detail })
+    }
+    await writeRouting(routing)
+    log('已设置设备模式', ip, '->', mode)
+    json(res, 200, { ok: true, ip, mode })
+  } catch (error) {
+    await restore(stamp)
+    json(res, 500, { error: error.message })
+  }
+}
+
+const listDeviceModes = async () => {
+  const lines = (await fsp.readFile(TEMPLATE, 'utf8')).split('\n')
+  const routing = await readRouting()
+  await migrateLegacyBindings(lines, routing)
+  return Object.entries(routing.devices || {}).map(([rawIp, spec]) => ({
+    ip: normalizeIp(rawIp),
+    mode: DEVICE_MODES.includes(spec?.mode) ? spec.mode : 'rules',
+  }))
+}
+
 // ---------- 代理域名（可维护的域名白名单） ----------
 
 const BLOCK_BEGIN = '# BEGIN PROXY-DOMAINS'
@@ -447,15 +629,69 @@ const handle = async (req, res) => {
     if (handled) return
   }
 
+  if (url.pathname === '/api/device-modes' && req.method === 'GET') {
+    try {
+      json(res, 200, { devices: await listDeviceModes() })
+    } catch (error) {
+      json(res, 500, { error: error.message })
+    }
+    return
+  }
+
+  if (url.pathname === '/api/device-modes' && req.method === 'POST') {
+    let payload
+    try {
+      payload = JSON.parse(await readBody(req))
+    } catch {
+      json(res, 400, { error: 'invalid json' })
+      return
+    }
+    await setDeviceMode(res, payload, String(payload.mode || '').trim())
+    return
+  }
+
+  if (url.pathname === '/api/device-modes' && req.method === 'DELETE') {
+    let payload
+    try {
+      payload = JSON.parse(await readBody(req))
+    } catch {
+      json(res, 400, { error: 'invalid json' })
+      return
+    }
+    const ip = normalizeIp(payload.ip)
+    if (!ip) return json(res, 400, { error: 'ip 必填' })
+
+    const routing = await readRouting()
+    if (!routing.devices[ip]) return json(res, 404, { error: `找不到 ${ip} 的模式` })
+    delete routing.devices[ip]
+    const stamp = await backup()
+    try {
+      const result = await applyDeviceRoutes(routing)
+      if (!result.ok) {
+        await restore(stamp)
+        return json(res, 500, { error: result.reason, detail: result.detail })
+      }
+      await writeRouting(routing)
+      log('已清除设备模式', ip)
+      json(res, 200, { ok: true, ip })
+    } catch (error) {
+      await restore(stamp)
+      json(res, 500, { error: error.message })
+    }
+    return
+  }
+
   if (url.pathname === '/api/bindings' && req.method === 'GET') {
     try {
-      const lines = (await fsp.readFile(TEMPLATE, 'utf8')).split('\n')
+      const devices = await listDeviceModes()
       json(res, 200, {
-        bindings: parseBindings(lines).map(({ ip, group, noResolve }) => ({
-          ip,
-          group,
-          noResolve,
-        })),
+        bindings: devices
+          .filter((item) => item.mode !== 'rules')
+          .map((item) => ({
+            ip: item.ip,
+            group: resolveModeGroup(item.mode),
+            noResolve: true,
+          })),
       })
     } catch (error) {
       json(res, 500, { error: error.message })
@@ -471,69 +707,13 @@ const handle = async (req, res) => {
       json(res, 400, { error: 'invalid json' })
       return
     }
-
-    let ip = String(payload.ip || '').trim()
     const group = String(payload.group || '').trim()
-    if (!ip || !group) return json(res, 400, { error: 'ip 和 group 必填' })
-    if (!ip.includes('/')) ip = `${ip}/32`
-    if (!/^[0-9.]+\/\d{1,2}$/.test(ip) && !ip.includes(':')) {
-      return json(res, 400, { error: 'ip 格式不对' })
+    const mode = group === 'DIRECT' ? 'direct' : group === GLOBAL_GROUP ? 'global' : ''
+    if (!mode) {
+      return json(res, 400, { error: '旧绑定接口只支持 DIRECT 和全局组，请改用 /api/device-modes' })
     }
-
-    const names = await coreGroups()
-    if (!names.includes(group)) return json(res, 400, { error: `策略组 ${group} 不存在` })
-
-    const stamp = await backup()
-    try {
-      const result = await applyRules(
-        (lines) => {
-          const bounds = rulesBounds(lines)
-          const indent = ruleIndent(lines, bounds)
-          const rule = `${indent}- SRC-IP-CIDR,${ip},${group},no-resolve`
-          const existing = parseBindings(lines).find((b) => b.ip === ip)
-          if (existing) {
-            lines[existing.lineIndex] = rule
-            return lines
-          }
-          // 插在内网直连规则之后、GEOIP/MATCH 之前，
-          // 否则这台设备的局域网访问也会被扔进代理
-          let insertAt = bounds.end
-          for (let i = bounds.start + 1; i < bounds.end; i++) {
-            const raw = lines[i].trim().slice(2).toUpperCase()
-            if (raw.startsWith('GEOIP,') || raw.startsWith('MATCH,') || raw.startsWith('FINAL,')) {
-              insertAt = i
-              break
-            }
-          }
-          lines.splice(insertAt, 0, rule)
-          return lines
-        },
-        (rules) => coreRuleExists(rules, ip, group),
-      )
-      if (!result.ok) {
-        await restore(stamp)
-        return json(res, 500, { error: result.reason, detail: result.detail })
-      }
-      // 如果指定了节点，顺手把 select 组锁到该节点（url-test/fallback 组不适用）
-      let pinned = null
-      const node = payload.node ? String(payload.node) : ''
-      if (node) {
-        const proxied = await coreRequest('PUT', `/proxies/${encodeURIComponent(group)}`, {
-          name: node,
-        })
-        if (!proxied.ok) {
-          const detail = await proxied.text().catch(() => '')
-          await restore(stamp)
-          return json(res, 400, { error: 'node-not-in-group', detail: detail.slice(0, 200) })
-        }
-        pinned = node
-      }
-      log('已绑定设备', ip, '->', group, pinned ? `(${pinned})` : '')
-      json(res, 200, { ok: true, ip, group, node: pinned })
-    } catch (error) {
-      await restore(stamp)
-      json(res, 500, { error: error.message })
-    }
+    // 复用新的设备模式逻辑，避免生成两套 SRC-IP-CIDR 规则
+    await setDeviceMode(res, payload, mode)
     return
   }
 
@@ -545,21 +725,18 @@ const handle = async (req, res) => {
       json(res, 400, { error: 'invalid json' })
       return
     }
-    const ip = String(payload.ip || '').trim()
-    if (!ip) return json(res, 400, { error: 'ip 必填' })
-
+    const routing = await readRouting()
+    const ip = normalizeIp(payload.ip)
+    if (!routing.devices[ip]) return json(res, 404, { error: `找不到 ${ip} 的绑定` })
+    delete routing.devices[ip]
     const stamp = await backup()
     try {
-      const result = await applyRules((lines) => {
-        const target = parseBindings(lines).find((b) => b.ip === ip)
-        if (!target) throw new Error(`找不到 ${ip} 的绑定规则`)
-        lines.splice(target.lineIndex, 1)
-        return lines
-      })
+      const result = await applyDeviceRoutes(routing)
       if (!result.ok) {
         await restore(stamp)
         return json(res, 500, { error: result.reason, detail: result.detail })
       }
+      await writeRouting(routing)
       log('已解绑设备', ip)
       json(res, 200, { ok: true, ip })
     } catch (error) {
