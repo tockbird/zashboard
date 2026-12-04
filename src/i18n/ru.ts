@@ -734,6 +734,8 @@ const ru: LANG_MESSAGE = {
   deviceCurrent: 'Сейчас',
   deviceConnections: 'подключений',
   deviceNoDevices: 'Нет записей об устройствах',
+  deviceSearch: 'Поиск по IP или хосту',
+  deviceNoMatch: 'Устройства не найдены',
   deviceSaved: 'Сохранено',
   deviceReset: 'Сбросить',
   deviceRefresh: 'Обновить',

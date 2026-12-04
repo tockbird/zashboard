@@ -714,6 +714,8 @@ const zh: LANG_MESSAGE = {
   deviceCurrent: '当前',
   deviceConnections: '条连接',
   deviceNoDevices: '还没有设备连接记录',
+  deviceSearch: '搜索 IP 或最近访问域名',
+  deviceNoMatch: '没有匹配的设备',
   deviceSaved: '已保存',
   deviceReset: '恢复默认',
   deviceRefresh: '刷新',

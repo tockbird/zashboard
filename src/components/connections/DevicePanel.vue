@@ -1,15 +1,20 @@
 <template>
   <div class="flex size-full flex-col gap-3 overflow-y-auto p-3">
-    <div class="flex items-center justify-between gap-2">
-      <span class="text-xs opacity-60">{{ t('devicePanelHint') }}</span>
+    <div class="flex items-center gap-2">
+      <input
+        v-model="query"
+        class="input input-sm flex-1"
+        :placeholder="t('deviceSearch')"
+      />
       <button
-        class="btn btn-ghost btn-xs"
+        class="btn btn-ghost btn-sm"
         :disabled="loading"
         @click="refresh"
       >
         {{ t('deviceRefresh') }}
       </button>
     </div>
+    <div class="text-xs opacity-60">{{ t('devicePanelHint') }}</div>
 
     <div
       v-if="errorMessage"
@@ -22,7 +27,7 @@
       v-if="devices.length === 0"
       class="text-sm opacity-50"
     >
-      {{ t('deviceNoDevices') }}
+      {{ query.trim() ? t('deviceNoMatch') : t('deviceNoDevices') }}
     </div>
 
     <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -103,6 +108,7 @@ const saved = ref<DeviceRoute[]>([])
 const loading = ref(false)
 const savingIp = ref('')
 const errorMessage = ref('')
+const query = ref('')
 
 type DeviceItem = {
   ip: string
@@ -124,7 +130,7 @@ const refresh = async () => {
   }
 }
 
-const devices = computed<DeviceItem[]>(() => {
+const allDevices = computed<DeviceItem[]>(() => {
   const map = new Map<string, DeviceItem>()
 
   const upsert = (ip: string, connection: Connection) => {
@@ -166,6 +172,15 @@ const devices = computed<DeviceItem[]>(() => {
     if (a.saved !== b.saved) return a.saved ? -1 : 1
     return a.ip.localeCompare(b.ip, undefined, { numeric: true })
   })
+})
+
+const devices = computed<DeviceItem[]>(() => {
+  const keyword = query.value.trim().toLowerCase()
+  if (!keyword) return allDevices.value
+  return allDevices.value.filter(
+    (device) =>
+      device.ip.toLowerCase().includes(keyword) || device.hostname.toLowerCase().includes(keyword),
+  )
 })
 
 const setMode = async (device: DeviceItem, mode: DeviceMode) => {

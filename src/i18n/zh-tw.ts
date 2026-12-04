@@ -714,6 +714,8 @@ const zhTW: LANG_MESSAGE = {
   deviceCurrent: '目前',
   deviceConnections: '條連線',
   deviceNoDevices: '還沒有裝置連線記錄',
+  deviceSearch: '搜尋 IP 或最近存取網域',
+  deviceNoMatch: '沒有符合的裝置',
   deviceSaved: '已儲存',
   deviceReset: '還原預設',
   deviceRefresh: '重新整理',

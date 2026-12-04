@@ -732,6 +732,8 @@ const en = {
   deviceCurrent: 'Current',
   deviceConnections: 'connections',
   deviceNoDevices: 'No connected devices yet',
+  deviceSearch: 'Search IP or last host',
+  deviceNoMatch: 'No matching device',
   deviceSaved: 'Saved',
   deviceReset: 'Reset',
   deviceRefresh: 'Refresh',
