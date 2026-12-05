@@ -94,24 +94,13 @@
           </button>
         </div>
 
-        <select
-          class="select select-xs w-full"
-          :value="fixedNodeOf(device)"
+        <DropdownSelect
+          :options="nodeDropdownOptions"
+          :model-value="fixedNodeOf(device)"
           :disabled="savingIp === device.ip || nodeOptions.length === 0 || device.mode === 'direct'"
           :title="device.mode === 'direct' ? t('deviceFixedNodeDirect') : t('deviceFixedNodeHint')"
-          @change="onFixedNodeChange(device, ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">
-            {{ t('deviceNodeAuto') }}
-          </option>
-          <option
-            v-for="node in nodeOptions"
-            :key="node"
-            :value="node"
-          >
-            {{ node }}
-          </option>
-        </select>
+          @update:model-value="onFixedNodeChange(device, $event)"
+        />
       </div>
     </div>
   </div>
@@ -138,6 +127,7 @@ import { PencilSquareIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { v4 as uuid } from 'uuid'
+import DropdownSelect from '../common/DropdownSelect.vue'
 
 const { t } = useI18n()
 
@@ -331,6 +321,11 @@ const nodeOptions = computed(() => {
 
   return all.map((item) => String(item).trim()).filter(Boolean)
 })
+
+const nodeDropdownOptions = computed(() => [
+  { value: '', text: t('deviceNodeAuto') },
+  ...nodeOptions.value.map((node) => ({ value: node, text: node })),
+])
 
 /** 设备专属策略组名，一台设备一个 */
 const fixedGroupOf = (device: DeviceItem) => `📌 ${device.ip}`
