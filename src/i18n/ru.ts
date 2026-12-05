@@ -769,7 +769,6 @@ const ru: LANG_MESSAGE = {
   deviceRename: 'Переименовать',
   deviceRenameClear: 'Очистить имя',
   deviceModeSaved: 'Режим устройства сохранён',
-  deviceModeReset: 'Режим устройства сброшен',
 }
 
 export default ru

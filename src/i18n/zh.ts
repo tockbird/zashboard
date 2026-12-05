@@ -745,7 +745,6 @@ const zh: LANG_MESSAGE = {
   deviceRename: '重命名',
   deviceRenameClear: '清除名称',
   deviceModeSaved: '设备模式已保存',
-  deviceModeReset: '已恢复默认模式',
 }
 
 export default zh

@@ -768,7 +768,6 @@ const en = {
   deviceRename: 'Rename',
   deviceRenameClear: 'Clear name',
   deviceModeSaved: 'Device mode saved',
-  deviceModeReset: 'Device mode reset',
 }
 
 export type LANG_MESSAGE = typeof en

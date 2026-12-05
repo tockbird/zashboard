@@ -309,7 +309,6 @@ const reset = async (device: DeviceItem) => {
   try {
     await deleteDeviceModeAPI(device.ip)
     await cleanupFixedGroup(device)
-    showNotification({ content: t('deviceModeReset'), type: 'alert-success' })
     await refresh()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
