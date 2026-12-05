@@ -117,7 +117,7 @@ import {
   type DeviceMode,
   type DeviceRoute,
 } from '@/api/writer'
-import { activeConnections, closedConnections } from '@/assembly/connections'
+import { activeConnections, closedConnections, disconnectById } from '@/assembly/connections'
 import { driver } from '@/assembly/driver'
 import {
   fetchProxies,
@@ -294,6 +294,7 @@ const setMode = async (device: DeviceItem, mode: DeviceMode) => {
     const group = mode === 'direct' ? undefined : device.group
     await setDeviceModeAPI(device.ip, mode, group)
     if (mode === 'direct') await cleanupFixedGroup(device)
+    await closeDeviceConnections(device.ip)
     await refresh()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
@@ -369,6 +370,19 @@ const ensureLatency = async () => {
   } catch {
     // 测不出来就算了，下拉里不显示延迟
   }
+}
+
+/**
+ * 切换模式后把该设备已建立的连接断掉。
+ * 内核改规则不会掐断存量连接，浏览器的 keep-alive 会一直复用旧连接，
+ * 结果就是「模式改了但看起来没生效」。
+ */
+const closeDeviceConnections = async (ip: string) => {
+  const targets = activeConnections.value.filter(
+    (connection) => getConnectionSourceIP(connection) === ip,
+  )
+
+  await Promise.all(targets.map((connection) => disconnectById(connection.id).catch(() => {})))
 }
 
 /** 设备专属策略组名，一台设备一个 */
