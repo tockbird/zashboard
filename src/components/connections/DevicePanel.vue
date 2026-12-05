@@ -406,6 +406,9 @@ const onFixedNodeChange = async (device: DeviceItem, node: string) => {
         if (!message.includes('group exists')) throw error
       }
 
+      // 新组要等内核热重载完才会出现在代理列表里，先刷新再选节点
+      await fetchProxies()
+
       await setDeviceModeAPI(device.ip, 'group', group)
       await handlerProxySelect(group, node)
     }

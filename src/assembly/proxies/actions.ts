@@ -92,6 +92,18 @@ export const handlerProxySelect = async (proxyGroupName: string, proxyName: stri
   try {
     const proxyGroup = proxyMap.value[proxyGroupName]
 
+    // 组还没进代理列表（比如刚创建还没刷新）就先刷新一次，别直接读属性炸掉
+    if (!proxyGroup) {
+      await fetchProxies()
+      const fresh = proxyMap.value[proxyGroupName]
+      if (!fresh) return
+      if (fresh.type.toLowerCase() === PROXY_TYPE.LoadBalance) return
+      if (fresh.now === proxyName) return
+      await driver().proxies.select(proxyGroupName, proxyName)
+      fetchProxies()
+      return
+    }
+
     if (proxyGroup.type.toLowerCase() === PROXY_TYPE.LoadBalance) return
     if (proxyGroup.now === proxyName) {
       await fetchProxies()
