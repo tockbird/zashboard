@@ -5,7 +5,15 @@
 
 const WRITER_PORT = 18099
 
-const base = () => `${window.location.protocol}//${window.location.hostname}:${WRITER_PORT}`
+let writerBaseOverride = ''
+
+/** 通过域名访问面板时，writer 可能不在同 host 的同一个端口上，允许配置文件指定 */
+export const setWriterBaseUrl = (url: string) => {
+  writerBaseOverride = url.replace(/\/$/, '')
+}
+
+const base = () =>
+  writerBaseOverride || `${window.location.protocol}//${window.location.hostname}:${WRITER_PORT}`
 
 const describe = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
@@ -179,4 +187,26 @@ export const deleteDomainAPI = async (domain: string) => {
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
   return data
+}
+
+/**
+ * 面板配置存储：writer 侧的 panel-storage.json，作为配置的权威来源，
+ * 浏览器不再用 localStorage 存任何面板状态。
+ */
+export const getPanelStorageAPI = async (): Promise<Record<string, string>> => {
+  const res = await fetch(`${base()}/api/storage`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return data as Record<string, string>
+}
+
+export const setPanelStorageAPI = async (values: Record<string, string | null>) => {
+  const res = await fetch(`${base()}/api/storage`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ values }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return data as { ok: boolean; count: number }
 }

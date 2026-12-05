@@ -1,4 +1,5 @@
 import { queryDNS } from '@/assembly/config'
+import { panelStorage } from '@/store/panel-storage'
 import { resolveClientHostname } from '@/store/settings'
 import { activeBackend } from '@/store/setup'
 import * as ipaddr from 'ipaddr.js'
@@ -69,7 +70,7 @@ type PersistedCache = Record<string, HostnameEntry>
 
 function readPersistedCache(): PersistedCache {
   try {
-    const raw = localStorage.getItem(CACHE_KEY)
+    const raw = panelStorage.getItem(CACHE_KEY)
     if (!raw) return {}
 
     const parsed: unknown = JSON.parse(raw)
@@ -99,7 +100,7 @@ function writePersistedCache(cache: PersistedCache): void {
       .sort(([, a], [, b]) => a.ts - b.ts)
       .slice(-CACHE_CAP)
 
-    localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(entries)))
+    panelStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(entries)))
   } catch {}
 }
 

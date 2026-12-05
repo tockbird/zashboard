@@ -4,6 +4,7 @@ import { showConfirmDialog } from '@/helper/confirm-dialog'
 import { showNotification } from '@/helper/notification'
 import { applyDashboardSettingsToStorage } from '@/helper/utils'
 import { i18n } from '@/i18n'
+import { getPanelSnapshot, setPanelValue } from '@/store/panel-storage'
 import { isEmpty } from 'lodash'
 const IMPORT_SETTINGS_URL_KEY = 'config/import-settings-url'
 
@@ -61,8 +62,10 @@ const confirmSettingsOverride = async (
 }
 
 const getOverriddenSettingKeys = (settings: Record<string, unknown>) => {
+  const snapshot = getPanelSnapshot()
+
   return Object.keys(settings).filter(
-    (key) => key.startsWith('config/') && localStorage.getItem(key) !== (settings[key] as string),
+    (key) => key.startsWith('config/') && snapshot[key] !== (settings[key] as string),
   )
 }
 
@@ -112,11 +115,13 @@ export const syncSettingsFromCore = async ({
   return true
 }
 const getImportOverriddenKeys = (settings: Record<string, unknown>) => {
+  const snapshot = getPanelSnapshot()
+
   return Object.keys(settings).filter((key) => {
     if (key === IMPORT_SETTINGS_URL_KEY && !settings[key]) {
       return false
     }
-    return localStorage.getItem(key) !== (settings[key] as string)
+    return snapshot[key] !== (settings[key] as string)
   })
 }
 
@@ -175,7 +180,7 @@ export const importSettingsFromUrl = async ({
     if (key === IMPORT_SETTINGS_URL_KEY && !settings[key]) {
       continue
     }
-    localStorage.setItem(key, settings[key] as string)
+    setPanelValue(key, settings[key] as string)
   }
   location.reload()
   return true

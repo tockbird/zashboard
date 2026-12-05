@@ -28,21 +28,18 @@ import {
   type THEME,
 } from '@/constant'
 import { getMinCardWidth, isMiddleScreen, isPreferredDark } from '@/helper/utils'
+import { getPanelValue, removePanelValue, setPanelValue } from '@/store/panel-storage'
 import type { SourceIPLabel } from '@/types'
 import { computed } from 'vue'
 
 const migrateLegacyStorageKey = (legacyKey: string, nextKey: string) => {
-  if (typeof window === 'undefined') {
-    return
-  }
-
-  const legacyValue = localStorage.getItem(legacyKey)
-  const nextValue = localStorage.getItem(nextKey)
+  const legacyValue = getPanelValue(legacyKey)
+  const nextValue = getPanelValue(nextKey)
 
   if (legacyValue !== null && nextValue === null) {
-    localStorage.setItem(nextKey, legacyValue)
+    setPanelValue(nextKey, legacyValue)
   }
-  localStorage.removeItem(legacyKey)
+  removePanelValue(legacyKey)
 }
 
 migrateLegacyStorageKey('config/show-seleted-for-now-node', 'config/show-selected-for-now-node')
@@ -53,61 +50,53 @@ migrateLegacyStorageKey('config/collapse-group-map', 'cache/collapse-group-map')
 migrateLegacyStorageKey('config/log-search-history', 'cache/log-search-history')
 
 const migrateLegacyConnectionDisplayStyle = () => {
-  if (typeof window === 'undefined') {
-    return
-  }
-
   const nextKey = 'config/connection-display-style'
-  const nextValue = localStorage.getItem(nextKey)
+  const nextValue = getPanelValue(nextKey)
   const legacyKey = 'config/use-connection-card'
 
   if (nextValue !== null) {
     return
   }
 
-  const legacyValue = localStorage.getItem(legacyKey)
+  const legacyValue = getPanelValue(legacyKey)
 
   if (legacyValue === 'true' || legacyValue === 'false') {
-    localStorage.setItem(
+    setPanelValue(
       nextKey,
       legacyValue === 'true' ? CONNECTION_DISPLAY_STYLE.CARD : CONNECTION_DISPLAY_STYLE.TABLE,
     )
   }
 
-  localStorage.removeItem(legacyKey)
+  removePanelValue(legacyKey)
 }
 
 migrateLegacyConnectionDisplayStyle()
 
 const migrateIPAPISettings = () => {
-  if (typeof window === 'undefined') {
-    return
-  }
-
-  const globalAPI = localStorage.getItem('config/geoip-info-api')
+  const globalAPI = getPanelValue('config/geoip-info-api')
   const secondaryKey = 'config/ip-check-secondary-api'
 
   if (
-    localStorage.getItem(secondaryKey) === null &&
+    getPanelValue(secondaryKey) === null &&
     globalAPI !== IP_INFO_API.IPIP &&
     Object.values(IP_INFO_API).includes(globalAPI as IP_INFO_API)
   ) {
-    localStorage.setItem(secondaryKey, globalAPI as string)
+    setPanelValue(secondaryKey, globalAPI as string)
   }
 
   const legacyEarthKey = 'config/earth-origin-source'
   const earthKey = 'config/earth-ip-info-api'
-  const legacyEarthSource = localStorage.getItem(legacyEarthKey)
+  const legacyEarthSource = getPanelValue(legacyEarthKey)
 
-  if (localStorage.getItem(earthKey) === null) {
+  if (getPanelValue(earthKey) === null) {
     if (legacyEarthSource === 'china') {
-      localStorage.setItem(earthKey, IP_INFO_API.IPIP)
+      setPanelValue(earthKey, IP_INFO_API.IPIP)
     } else if (legacyEarthSource === 'global') {
-      localStorage.setItem(earthKey, IP_INFO_API.IPSB)
+      setPanelValue(earthKey, IP_INFO_API.IPSB)
     }
   }
 
-  localStorage.removeItem(legacyEarthKey)
+  removePanelValue(legacyEarthKey)
 }
 
 migrateIPAPISettings()

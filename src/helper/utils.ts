@@ -1,4 +1,5 @@
 import { MIN_PROXY_CARD_WIDTH, PROXY_CARD_SIZE } from '@/constant'
+import { getPanelSnapshot, removePanelValue, setPanelValue } from '@/store/panel-storage'
 import type { Backend, BackendType } from '@/types'
 import { useMediaQuery } from '@vueuse/core'
 import dayjs from 'dayjs'
@@ -41,10 +42,11 @@ export const prettyUptimeHelper = (seconds: number) => {
 
 export const getDashboardSettingsFromStorage = () => {
   const settings: Record<string, string> = {}
+  const snapshot = getPanelSnapshot()
 
-  for (const key in localStorage) {
+  for (const key in snapshot) {
     if (key.startsWith('config/')) {
-      settings[key] = localStorage.getItem(key) as string
+      settings[key] = snapshot[key]
     }
   }
 
@@ -54,7 +56,7 @@ export const getDashboardSettingsFromStorage = () => {
 export const applyDashboardSettingsToStorage = (settings: Record<string, unknown>) => {
   for (const key in settings) {
     if (key.startsWith('config/')) {
-      localStorage.setItem(key, settings[key] as string)
+      setPanelValue(key, settings[key] as string)
     }
   }
 }
@@ -71,11 +73,12 @@ export const exportSettings = () => {
 }
 
 export const resetSettings = () => {
-  const keysToReset = Object.keys(localStorage).filter((key) => {
+  const snapshot = getPanelSnapshot()
+  const keysToReset = Object.keys(snapshot).filter((key) => {
     return key.startsWith('config/')
   })
 
-  keysToReset.forEach((key) => localStorage.removeItem(key))
+  keysToReset.forEach((key) => removePanelValue(key))
   window.location.reload()
 }
 
