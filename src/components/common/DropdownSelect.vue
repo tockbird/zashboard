@@ -13,7 +13,6 @@
       @keydown.escape="close"
     >
       <span class="truncate">{{ displayText }}</span>
-      <ChevronDownIcon class="h-3 w-3 shrink-0 opacity-60" />
     </button>
 
     <Teleport to="body">
@@ -55,7 +54,7 @@
 <script setup lang="ts">
 import { NOT_CONNECTED } from '@/constant'
 import { getColorForLatency } from '@/helper'
-import { CheckIcon, ChevronDownIcon } from '@heroicons/vue/24/outline'
+import { CheckIcon } from '@heroicons/vue/24/outline'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 export type DropdownOption = {
