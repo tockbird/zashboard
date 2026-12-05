@@ -89,11 +89,13 @@ export const updateGroupAPI = async (name: string, payload: Partial<CreateGroupP
   return data as { ok: boolean; groups: string[] }
 }
 
-export type DeviceMode = 'direct' | 'rules' | 'global'
+export type DeviceMode = 'direct' | 'rules' | 'global' | 'group'
 
 export type DeviceRoute = {
   ip: string
   mode: DeviceMode
+  /** mode 为 group 时的专属策略组名 */
+  group?: string
 }
 
 export const listDeviceModesAPI = async () => {
@@ -103,11 +105,11 @@ export const listDeviceModesAPI = async () => {
   return (data.devices || []) as DeviceRoute[]
 }
 
-export const setDeviceModeAPI = async (ip: string, mode: DeviceMode) => {
+export const setDeviceModeAPI = async (ip: string, mode: DeviceMode, group?: string) => {
   const res = await fetch(`${base()}/api/device-modes`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ ip, mode }),
+    body: JSON.stringify({ ip, mode, group }),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)

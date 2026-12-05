@@ -94,9 +94,24 @@
           </button>
         </div>
 
-        <div class="text-xs opacity-50">
-          {{ t('deviceCurrent') }}: {{ t(modeLabel[device.mode]) }}
-        </div>
+        <select
+          class="select select-xs w-full"
+          :value="fixedNodeOf(device)"
+          :disabled="savingIp === device.ip || nodeOptions.length === 0"
+          :title="t('deviceFixedNodeHint')"
+          @change="onFixedNodeChange(device, ($event.target as HTMLSelectElement).value)"
+        >
+          <option value="">
+            {{ t('deviceNodeAuto') }}
+          </option>
+          <option
+            v-for="node in nodeOptions"
+            :key="node"
+            :value="node"
+          >
+            {{ node }}
+          </option>
+        </select>
       </div>
     </div>
   </div>
@@ -104,13 +119,16 @@
 
 <script setup lang="ts">
 import {
+  createGroupAPI,
   deleteDeviceModeAPI,
+  deleteGroupAPI,
   listDeviceModesAPI,
   setDeviceModeAPI,
   type DeviceMode,
   type DeviceRoute,
 } from '@/api/writer'
 import { activeConnections, closedConnections } from '@/assembly/connections'
+import { handlerProxySelect, proxyMap, proxyProviederList } from '@/assembly/proxies'
 import { getConnectionHostname, getConnectionSourceIP } from '@/helper'
 import { showNotification } from '@/helper/notification'
 import { sourceIPLabelList } from '@/store/settings'
@@ -123,8 +141,8 @@ import { v4 as uuid } from 'uuid'
 
 const { t } = useI18n()
 
-const modes: DeviceMode[] = ['direct', 'rules', 'global']
-const modeLabel: Record<DeviceMode, string> = {
+const modes: ('direct' | 'rules' | 'global')[] = ['direct', 'rules', 'global']
+const modeLabel: Record<'direct' | 'rules' | 'global', string> = {
   direct: 'deviceDirect',
   rules: 'deviceRules',
   global: 'deviceGlobal',
@@ -144,6 +162,8 @@ type DeviceItem = {
   count: number
   mode: DeviceMode
   saved: boolean
+  /** 固定节点模式下指向的专属策略组 */
+  group?: string
 }
 
 const refresh = async () => {
@@ -191,8 +211,16 @@ const allDevices = computed<DeviceItem[]>(() => {
     if (existing) {
       existing.mode = route.mode
       existing.saved = true
+      existing.group = route.group
     } else {
-      map.set(ip, { ip, hostname: '', count: 0, mode: route.mode, saved: true })
+      map.set(ip, {
+        ip,
+        hostname: '',
+        count: 0,
+        mode: route.mode,
+        saved: true,
+        group: route.group,
+      })
     }
   }
 
@@ -280,6 +308,76 @@ const reset = async (device: DeviceItem) => {
   try {
     await deleteDeviceModeAPI(device.ip)
     showNotification({ content: t('deviceModeReset'), type: 'alert-success' })
+    await refresh()
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    savingIp.value = ''
+  }
+}
+
+/** 全局代理组（名字里带「固定」的那个），节点列表从它取 */
+const fixedGroupName = computed(() => {
+  const name = Object.keys(proxyMap.value).find(
+    (item) => item.includes('固定') && Array.isArray(proxyMap.value[item]?.all),
+  )
+
+  return name ?? '🔒 固定'
+})
+
+const nodeOptions = computed(() => {
+  const all = proxyMap.value[fixedGroupName.value]?.all
+  if (!Array.isArray(all)) return []
+
+  return all.map((item) => String(item).trim()).filter(Boolean)
+})
+
+/** 设备专属策略组名，一台设备一个 */
+const fixedGroupOf = (device: DeviceItem) => `📌 ${device.ip}`
+
+/** 当前选中的固定节点；没有设置固定节点时返回空（跟随全局） */
+const fixedNodeOf = (device: DeviceItem) => {
+  if (device.mode !== 'group' || !device.group) return ''
+  return String(proxyMap.value[device.group]?.now ?? '').trim()
+}
+
+const onFixedNodeChange = async (device: DeviceItem, node: string) => {
+  if (savingIp.value) return
+
+  savingIp.value = device.ip
+  errorMessage.value = ''
+  try {
+    if (!node) {
+      // 回到跟随全局组，会受「节点自动切换」影响
+      await setDeviceModeAPI(device.ip, 'global')
+
+      // 专属组没用了就清掉，免得配置里堆一堆空组
+      try {
+        await deleteGroupAPI(fixedGroupOf(device))
+      } catch {
+        // 组不存在或删除失败都不影响主流程
+      }
+    } else {
+      const group = fixedGroupOf(device)
+
+      // 专属组不存在就先建一个（已存在时忽略）
+      const provider = proxyProviederList.value[0]?.name
+      try {
+        await createGroupAPI({
+          name: group,
+          type: 'select',
+          providers: provider ? [provider] : [],
+        })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        if (!message.includes('group exists')) throw error
+      }
+
+      await setDeviceModeAPI(device.ip, 'group', group)
+      await handlerProxySelect(group, node)
+    }
+
+    showNotification({ content: t('deviceFixedNodeSaved'), type: 'alert-success' })
     await refresh()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
