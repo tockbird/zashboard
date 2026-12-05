@@ -733,6 +733,7 @@ const zh: LANG_MESSAGE = {
   deviceCurrent: '当前',
   deviceNodeAuto: '节点：跟随全局（受自动切换影响）',
   deviceFixedNodeHint: '给这台设备指定固定节点后，不受「节点自动切换」影响',
+  deviceFixedNodeDirect: '直连模式不经过代理，无需指定节点',
   deviceFixedNodeSaved: '已更新固定节点',
   deviceConnections: '条连接',
   deviceNoDevices: '还没有设备连接记录',

@@ -733,6 +733,7 @@ const zhTW: LANG_MESSAGE = {
   deviceCurrent: '目前',
   deviceNodeAuto: '節點：跟隨全域（受自動切換影響）',
   deviceFixedNodeHint: '為這台裝置指定固定節點後，不受「節點自動切換」影響',
+  deviceFixedNodeDirect: '直連模式不經過代理，無需指定節點',
   deviceFixedNodeSaved: '已更新固定節點',
   deviceConnections: '條連線',
   deviceNoDevices: '還沒有裝置連線記錄',

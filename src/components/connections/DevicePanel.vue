@@ -97,8 +97,8 @@
         <select
           class="select select-xs w-full"
           :value="fixedNodeOf(device)"
-          :disabled="savingIp === device.ip || nodeOptions.length === 0"
-          :title="t('deviceFixedNodeHint')"
+          :disabled="savingIp === device.ip || nodeOptions.length === 0 || device.mode === 'direct'"
+          :title="device.mode === 'direct' ? t('deviceFixedNodeDirect') : t('deviceFixedNodeHint')"
           @change="onFixedNodeChange(device, ($event.target as HTMLSelectElement).value)"
         >
           <option value="">
@@ -293,6 +293,7 @@ const setMode = async (device: DeviceItem, mode: DeviceMode) => {
   errorMessage.value = ''
   try {
     await setDeviceModeAPI(device.ip, mode)
+    await cleanupFixedGroup(device)
     showNotification({ content: t('deviceModeSaved'), type: 'alert-success' })
     await refresh()
   } catch (error) {
@@ -307,6 +308,7 @@ const reset = async (device: DeviceItem) => {
   errorMessage.value = ''
   try {
     await deleteDeviceModeAPI(device.ip)
+    await cleanupFixedGroup(device)
     showNotification({ content: t('deviceModeReset'), type: 'alert-success' })
     await refresh()
   } catch (error) {
@@ -335,6 +337,16 @@ const nodeOptions = computed(() => {
 /** 设备专属策略组名，一台设备一个 */
 const fixedGroupOf = (device: DeviceItem) => `📌 ${device.ip}`
 
+/** 专属组没人用了就删掉，避免配置里堆一堆空组 */
+const cleanupFixedGroup = async (device: DeviceItem) => {
+  if (!device.group) return
+  try {
+    await deleteGroupAPI(device.group)
+  } catch {
+    // 组不存在或删除失败都不影响主流程
+  }
+}
+
 /** 当前选中的固定节点；没有设置固定节点时返回空（跟随全局） */
 const fixedNodeOf = (device: DeviceItem) => {
   if (device.mode !== 'group' || !device.group) return ''
@@ -352,11 +364,7 @@ const onFixedNodeChange = async (device: DeviceItem, node: string) => {
       await setDeviceModeAPI(device.ip, 'global')
 
       // 专属组没用了就清掉，免得配置里堆一堆空组
-      try {
-        await deleteGroupAPI(fixedGroupOf(device))
-      } catch {
-        // 组不存在或删除失败都不影响主流程
-      }
+      await cleanupFixedGroup(device)
     } else {
       const group = fixedGroupOf(device)
 

@@ -757,6 +757,7 @@ const ru: LANG_MESSAGE = {
   deviceCurrent: 'Сейчас',
   deviceNodeAuto: 'Узел: как глобально (зависит от автопереключения)',
   deviceFixedNodeHint: 'Закрепить узел за устройством — автопереключение на него не влияет',
+  deviceFixedNodeDirect: 'В режиме direct трафик идёт напрямую, узел не нужен',
   deviceFixedNodeSaved: 'Узел закреплён',
   deviceConnections: 'подключений',
   deviceNoDevices: 'Нет записей об устройствах',
