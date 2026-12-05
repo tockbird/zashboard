@@ -38,7 +38,7 @@
             class="ms-auto shrink-0 tabular-nums"
             :class="delayClass(option.delay)"
           >
-            {{ option.delay }}ms
+            {{ option.delay === NOT_CONNECTED ? '—' : `${option.delay}ms` }}
           </span>
           <CheckIcon
             v-if="option.value === modelValue"

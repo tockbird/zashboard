@@ -89,7 +89,7 @@ export const updateGroupAPI = async (name: string, payload: Partial<CreateGroupP
   return data as { ok: boolean; groups: string[] }
 }
 
-export type DeviceMode = 'direct' | 'rules' | 'global' | 'group'
+export type DeviceMode = 'direct' | 'rules' | 'global'
 
 export type DeviceRoute = {
   ip: string

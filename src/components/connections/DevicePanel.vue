@@ -290,8 +290,10 @@ const setMode = async (device: DeviceItem, mode: DeviceMode) => {
   savingIp.value = device.ip
   errorMessage.value = ''
   try {
-    await setDeviceModeAPI(device.ip, mode)
-    await cleanupFixedGroup(device)
+    // 固定节点是模式之上的附加层：切模式时保留，直连用不到代理才清掉
+    const group = mode === 'direct' ? undefined : device.group
+    await setDeviceModeAPI(device.ip, mode, group)
+    if (mode === 'direct') await cleanupFixedGroup(device)
     await refresh()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
@@ -341,9 +343,20 @@ const nodeDropdownOptions = computed(() => [
   })),
 ])
 
-/** 展开下拉时如果还没有延迟数据，测一次（静默，不弹提示） */
+/**
+ * 展开下拉时如果还没有可用的延迟数据，测一次（静默，不弹提示）。
+ * 注意：改配置会让内核热重载，延迟历史会被清空（记录还在但值都是 0），
+ * 所以不能只看有没有记录，得看有没有测得通的。
+ */
+const hasLiveLatency = computed(() => {
+  for (const delay of latencyMap.value.values()) {
+    if (delay > 0) return true
+  }
+  return false
+})
+
 const ensureLatency = async () => {
-  if (latencyMap.value.size > 0) return
+  if (hasLiveLatency.value) return
   if (!nodeOptions.value.length) return
 
   try {
@@ -371,9 +384,9 @@ const cleanupFixedGroup = async (device: DeviceItem) => {
   }
 }
 
-/** 当前选中的固定节点；没有设置固定节点时返回空（跟随全局） */
+/** 当前选中的固定节点；没设置固定节点时返回空（跟随全局） */
 const fixedNodeOf = (device: DeviceItem) => {
-  if (device.mode !== 'group' || !device.group) return ''
+  if (!device.group) return ''
   return String(proxyMap.value[device.group]?.now ?? '').trim()
 }
 
@@ -384,8 +397,8 @@ const onFixedNodeChange = async (device: DeviceItem, node: string) => {
   errorMessage.value = ''
   try {
     if (!node) {
-      // 回到跟随全局组，会受「节点自动切换」影响
-      await setDeviceModeAPI(device.ip, 'global')
+      // 清掉固定节点，模式保持不变
+      await setDeviceModeAPI(device.ip, device.mode)
 
       // 专属组没用了就清掉，免得配置里堆一堆空组
       await cleanupFixedGroup(device)
@@ -408,7 +421,7 @@ const onFixedNodeChange = async (device: DeviceItem, node: string) => {
       // 新组要等内核热重载完才会出现在代理列表里，先刷新再选节点
       await fetchProxies()
 
-      await setDeviceModeAPI(device.ip, 'group', group)
+      await setDeviceModeAPI(device.ip, device.mode === 'direct' ? 'global' : device.mode, group)
       await handlerProxySelect(group, node)
     }
 
