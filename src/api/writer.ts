@@ -210,3 +210,30 @@ export const setPanelStorageAPI = async (values: Record<string, string | null>) 
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
   return data as { ok: boolean; count: number }
 }
+
+export type ProviderSpec = {
+  name: string
+  type: string
+  url: string
+  interval: string
+  path: string
+}
+
+export const listProvidersAPI = async () => {
+  const res = await fetch(`${base()}/api/providers`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return (data.providers || []) as ProviderSpec[]
+}
+
+/** 改订阅地址：写回内核配置并热重载 */
+export const updateProviderAPI = async (name: string, url: string) => {
+  const res = await fetch(`${base()}/api/providers/${encodeURIComponent(name)}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return data as { ok: boolean; name: string; url: string }
+}

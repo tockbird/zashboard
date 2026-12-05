@@ -422,6 +422,16 @@ const en = {
   chartsCard: 'Charts card',
   networkCard: 'Network card',
   providerTrafficOverview: 'Subscription traffic overview',
+  providerEdit: 'Edit subscription',
+  providerEditName: 'Display name',
+  providerEditNameHint:
+    'Display only — the provider name in the core stays unchanged. Leave empty to restore',
+  providerEditUrl: 'Subscription URL',
+  providerEditUrlHint:
+    'Saving writes it back to the core config, hot-reloads and re-fetches the nodes right away',
+  providerEditUrlUnavailable:
+    'Cannot read the subscription URL (writer service unreachable); edit the config file manually',
+  providerEditSaved: 'Subscription saved',
   topologyCharts: 'Topology charts',
   earthGlobeCard: 'Global connections',
   earthGlobeTitle: 'Global connections',

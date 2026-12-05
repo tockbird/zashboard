@@ -3,7 +3,7 @@
     <template v-slot:title>
       <div class="flex items-center justify-between gap-2">
         <div class="flex flex-1 items-center gap-2.5">
-          <span class="text-base-content">{{ proxyProvider.name }}</span>
+          <span class="text-base-content">{{ displayName }}</span>
           <span
             class="text-base-content/40 min-w-0 flex-1 truncate text-[11px] tracking-wider uppercase tabular-nums"
           >
@@ -11,6 +11,13 @@
           </span>
         </div>
         <div class="flex items-center gap-1.5">
+          <button
+            class="btn btn-circle btn-ghost btn-sm z-30"
+            :title="t('providerEdit')"
+            @click.stop="editVisible = true"
+          >
+            <PencilSquareIcon class="h-3.5 w-3.5 opacity-60" />
+          </button>
           <button
             v-if="can('proxyProviderHealthCheck')"
             class="btn btn-circle btn-ghost btn-sm z-30"
@@ -71,6 +78,11 @@
           {{ $t('updated') }} {{ fromNow(proxyProvider.updatedAt) }}
         </div>
       </div>
+      <ProviderEditDialog
+        v-model="editVisible"
+        :provider-name="proxyProvider.name"
+        @saved="handleSaved"
+      />
     </template>
     <template v-slot:preview>
       <ProxyPreview :nodes="renderProxies" />
@@ -94,15 +106,22 @@ import { notifyRequestError } from '@/helper/request-error'
 import { fromNow, prettyBytesHelper } from '@/helper/utils'
 import { fetchProxies } from '@/assembly/proxies'
 import { proxyGroupList, proxyMap, proxyProviederList } from '@/assembly/proxies'
-import { ArrowPathIcon, BoltIcon, ChevronDownIcon, ChevronUpIcon } from '@heroicons/vue/24/outline'
+import {
+  ArrowPathIcon,
+  BoltIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  PencilSquareIcon,
+} from '@heroicons/vue/24/outline'
 import dayjs from 'dayjs'
 import { toFinite } from 'lodash'
 import { twMerge } from 'tailwind-merge'
-import { collapseGroupMap } from '@/store/settings'
+import { collapseGroupMap, providerLabelList } from '@/store/settings'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CollapseCard from '../common/CollapseCard.vue'
 import ProxiesContent from './ProxiesContent.vue'
+import ProviderEditDialog from './ProviderEditDialog.vue'
 import ProxyPreview from './ProxyPreview.vue'
 
 const props = defineProps<{
@@ -118,6 +137,16 @@ const toggleExpanded = () => {
 const proxyProvider = computed(() =>
   proxyProviederList.value.find((group) => group.name === props.name)!,
 )
+
+const displayName = computed(
+  () => providerLabelList.value[proxyProvider.value?.name] || proxyProvider.value?.name || '',
+)
+
+const editVisible = ref(false)
+
+const handleSaved = async () => {
+  await fetchProxies()
+}
 const allProxies = computed(() => proxyProvider.value.proxies.map((node) => node.name) ?? [])
 const { renderProxies, proxiesCount } = useRenderProxyList(allProxies)
 

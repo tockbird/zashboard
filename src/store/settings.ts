@@ -419,6 +419,12 @@ export const connectionCardLines = useStorage<CONNECTIONS_TABLE_ACCESSOR_KEY[][]
 export const connectionSearchHistory = useStorage<string[]>('cache/connection-search-history', [])
 
 export const sourceIPLabelList = useStorage<SourceIPLabel[]>('config/source-ip-label-list', [])
+
+/** 订阅卡片的自定义显示名：订阅名 -> 显示名 */
+export const providerLabelList = useStorage<Record<string, string>>(
+  'config/provider-label-list',
+  {},
+)
 export const resolveClientHostname = useStorage('config/resolve-client-hostname', false)
 
 export const displayNowNodeInRule = useStorage('config/display-now-node-in-rule', true)

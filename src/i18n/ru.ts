@@ -424,6 +424,16 @@ const ru: LANG_MESSAGE = {
   chartsCard: 'Карточка графиков',
   networkCard: 'Сетевая карточка',
   providerTrafficOverview: 'Обзор трафика подписок',
+  providerEdit: 'Изменить подписку',
+  providerEditName: 'Отображаемое имя',
+  providerEditNameHint:
+    'Только отображение — имя подписки в ядре не меняется. Оставьте пустым, чтобы вернуть как было',
+  providerEditUrl: 'Адрес подписки',
+  providerEditUrlHint:
+    'После сохранения адрес попадёт в конфиг ядра, ядро перезагрузится и узлы будут запрошены заново',
+  providerEditUrlUnavailable:
+    'Не удалось прочитать адрес подписки (writer недоступен); меняйте конфиг вручную',
+  providerEditSaved: 'Подписка сохранена',
   topologyCharts: 'Топологические графики',
   earthGlobeCard: 'Глобальные подключения',
   earthGlobeTitle: 'Глобальные подключения',

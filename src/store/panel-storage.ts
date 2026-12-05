@@ -19,6 +19,8 @@ const INITIALIZED_KEY = '__meta/initialized'
 
 const FLUSH_DELAY = 400
 const MAX_PENDING = 200
+/** 单次请求的体积上限，超过就拆批 */
+const CHUNK_LIMIT = 512 * 1024
 
 /** 服务端配置的内存镜像，唯一数据源 */
 const values = new Map<string, string>()
@@ -59,26 +61,53 @@ const queue = (key: string, value: string | null) => {
   }, FLUSH_DELAY)
 }
 
+/** 大改动里可能有几百 KB 的缓存值，一次发太多会被服务端拒收，按体积拆批 */
+const splitBatch = (batch: Record<string, string | null>) => {
+  const chunks: Record<string, string | null>[] = []
+  let current: Record<string, string | null> = {}
+  let size = 0
+
+  for (const [key, value] of Object.entries(batch)) {
+    const entrySize = key.length + (value?.length ?? 0) + 16
+
+    if (size + entrySize > CHUNK_LIMIT && Object.keys(current).length) {
+      chunks.push(current)
+      current = {}
+      size = 0
+    }
+
+    current[key] = value
+    size += entrySize
+  }
+
+  if (Object.keys(current).length) chunks.push(current)
+
+  return chunks
+}
+
 export const flush = async () => {
   if (!pending.size) return
 
   const batch = Object.fromEntries(pending)
   pending.clear()
 
-  try {
-    await setPanelStorageAPI(batch)
-  } catch (error) {
-    // 写失败放回队列，等 writer 恢复后重试
-    for (const [key, value] of Object.entries(batch)) {
-      if (!pending.has(key)) pending.set(key, value)
-    }
-    if (!failed) {
-      console.warn('[panel-storage] 写入服务端失败，配置暂时只在内存里', error)
-      failed = true
-      setTimeout(() => {
-        failed = false
-        void flush()
-      }, 30_000)
+  for (const chunk of splitBatch(batch)) {
+    try {
+      await setPanelStorageAPI(chunk)
+    } catch (error) {
+      // 写失败放回队列，等 writer 恢复后重试
+      for (const [key, value] of Object.entries(chunk)) {
+        if (!pending.has(key)) pending.set(key, value)
+      }
+      if (!failed) {
+        console.warn('[panel-storage] 写入服务端失败，配置暂时只在内存里', error)
+        failed = true
+        setTimeout(() => {
+          failed = false
+          void flush()
+        }, 30_000)
+      }
+      return
     }
   }
 }
