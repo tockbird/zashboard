@@ -79,12 +79,6 @@
               {{ device.hostname || '—' }} · {{ device.count }} {{ t('deviceConnections') }}
             </div>
           </div>
-          <span
-            v-if="device.saved"
-            class="badge badge-success badge-xs shrink-0"
-          >
-            {{ t('deviceSaved') }}
-          </span>
         </div>
 
         <div class="join w-full">
@@ -100,16 +94,8 @@
           </button>
         </div>
 
-        <div class="flex items-center justify-between text-xs opacity-50">
-          <span>{{ t('deviceCurrent') }}: {{ t(modeLabel[device.mode]) }}</span>
-          <button
-            v-if="device.saved"
-            class="link link-hover text-error"
-            :disabled="savingIp === device.ip"
-            @click="reset(device)"
-          >
-            {{ t('deviceReset') }}
-          </button>
+        <div class="text-xs opacity-50">
+          {{ t('deviceCurrent') }}: {{ t(modeLabel[device.mode]) }}
         </div>
       </div>
     </div>
@@ -210,10 +196,8 @@ const allDevices = computed<DeviceItem[]>(() => {
     }
   }
 
-  return [...map.values()].sort((a, b) => {
-    if (a.saved !== b.saved) return a.saved ? -1 : 1
-    return a.ip.localeCompare(b.ip, undefined, { numeric: true })
-  })
+  // 排序只看 IP，设备状态变化不会让卡片换位置
+  return [...map.values()].sort((a, b) => a.ip.localeCompare(b.ip, undefined, { numeric: true }))
 })
 
 /** 读取设备自定义名称（沿用面板的「设备标签」机制，日志里也会同步显示） */
@@ -270,6 +254,12 @@ const clearRename = (device: DeviceItem) => {
 }
 
 const setMode = async (device: DeviceItem, mode: DeviceMode) => {
+  // 「按规则代理」就是默认状态，对已保存的设备点它等于恢复默认
+  if (mode === 'rules' && device.saved) {
+    await reset(device)
+    return
+  }
+
   if (device.mode === mode && device.saved) return
   savingIp.value = device.ip
   errorMessage.value = ''
