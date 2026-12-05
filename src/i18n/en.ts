@@ -757,7 +757,6 @@ const en = {
   deviceNodeAuto: 'Node: follow global (affected by auto switch)',
   deviceFixedNodeHint: 'Pin a node for this device so auto switching no longer affects it',
   deviceFixedNodeDirect: 'Direct mode does not go through the proxy, no node needed',
-  deviceFixedNodeSaved: 'Fixed node updated',
   deviceConnections: 'connections',
   deviceNoDevices: 'No connected devices yet',
   deviceSearch: 'Search IP, name or last host',

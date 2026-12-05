@@ -128,7 +128,6 @@ import {
 } from '@/assembly/proxies'
 import { TEST_URL } from '@/constant'
 import { getConnectionHostname, getConnectionSourceIP } from '@/helper'
-import { showNotification } from '@/helper/notification'
 import { sourceIPLabelList, speedtestTimeout, speedtestUrl } from '@/store/settings'
 import { activeBackend } from '@/store/setup'
 import type { Connection } from '@/types'
@@ -413,7 +412,6 @@ const onFixedNodeChange = async (device: DeviceItem, node: string) => {
       await handlerProxySelect(group, node)
     }
 
-    showNotification({ content: t('deviceFixedNodeSaved'), type: 'alert-success' })
     await refresh()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
