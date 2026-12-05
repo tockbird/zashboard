@@ -744,7 +744,6 @@ const zhTW: LANG_MESSAGE = {
   deviceRefresh: '重新整理',
   deviceRename: '重新命名',
   deviceRenameClear: '清除名稱',
-  deviceModeSaved: '裝置模式已儲存',
 }
 
 export default zhTW

@@ -294,7 +294,6 @@ const setMode = async (device: DeviceItem, mode: DeviceMode) => {
   try {
     await setDeviceModeAPI(device.ip, mode)
     await cleanupFixedGroup(device)
-    showNotification({ content: t('deviceModeSaved'), type: 'alert-success' })
     await refresh()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
