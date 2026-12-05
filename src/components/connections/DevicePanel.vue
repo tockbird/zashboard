@@ -100,6 +100,7 @@
           :disabled="savingIp === device.ip || nodeOptions.length === 0 || device.mode === 'direct'"
           :title="device.mode === 'direct' ? t('deviceFixedNodeDirect') : t('deviceFixedNodeHint')"
           @update:model-value="onFixedNodeChange(device, $event)"
+          @open="ensureLatency"
         />
       </div>
     </div>
@@ -117,10 +118,18 @@ import {
   type DeviceRoute,
 } from '@/api/writer'
 import { activeConnections, closedConnections } from '@/assembly/connections'
-import { handlerProxySelect, proxyMap, proxyProviederList } from '@/assembly/proxies'
+import { driver } from '@/assembly/driver'
+import {
+  fetchProxies,
+  handlerProxySelect,
+  latencyMapOf,
+  proxyMap,
+  proxyProviederList,
+} from '@/assembly/proxies'
+import { TEST_URL } from '@/constant'
 import { getConnectionHostname, getConnectionSourceIP } from '@/helper'
 import { showNotification } from '@/helper/notification'
-import { sourceIPLabelList } from '@/store/settings'
+import { sourceIPLabelList, speedtestTimeout, speedtestUrl } from '@/store/settings'
 import { activeBackend } from '@/store/setup'
 import type { Connection } from '@/types'
 import { PencilSquareIcon, XMarkIcon } from '@heroicons/vue/24/outline'
@@ -322,10 +331,33 @@ const nodeOptions = computed(() => {
   return all.map((item) => String(item).trim()).filter(Boolean)
 })
 
+const latencyMap = latencyMapOf(() => fixedGroupName.value)
+
 const nodeDropdownOptions = computed(() => [
   { value: '', text: t('deviceNodeAuto') },
-  ...nodeOptions.value.map((node) => ({ value: node, text: node })),
+  ...nodeOptions.value.map((node) => ({
+    value: node,
+    text: node,
+    delay: latencyMap.value.get(node),
+  })),
 ])
+
+/** 展开下拉时如果还没有延迟数据，测一次（静默，不弹提示） */
+const ensureLatency = async () => {
+  if (latencyMap.value.size > 0) return
+  if (!nodeOptions.value.length) return
+
+  try {
+    await driver().proxies.testGroup(
+      fixedGroupName.value,
+      speedtestUrl.value || TEST_URL,
+      Math.min(5000, Math.max(1000, speedtestTimeout.value || 5000)),
+    )
+    await fetchProxies()
+  } catch {
+    // 测不出来就算了，下拉里不显示延迟
+  }
+}
 
 /** 设备专属策略组名，一台设备一个 */
 const fixedGroupOf = (device: DeviceItem) => `📌 ${device.ip}`

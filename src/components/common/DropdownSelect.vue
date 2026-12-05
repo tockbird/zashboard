@@ -34,9 +34,17 @@
           @click="select(option.value)"
         >
           <span class="truncate">{{ option.text }}</span>
+          <span
+            v-if="option.delay !== undefined"
+            class="ms-auto shrink-0 tabular-nums"
+            :class="delayClass(option.delay)"
+          >
+            {{ option.delay }}ms
+          </span>
           <CheckIcon
             v-if="option.value === modelValue"
-            class="ml-auto h-3 w-3 shrink-0 opacity-70"
+            class="h-3 w-3 shrink-0 opacity-70"
+            :class="option.delay !== undefined ? '' : 'ms-auto'"
           />
         </button>
       </div>
@@ -45,12 +53,16 @@
 </template>
 
 <script setup lang="ts">
+import { NOT_CONNECTED } from '@/constant'
+import { getColorForLatency } from '@/helper'
 import { CheckIcon, ChevronDownIcon } from '@heroicons/vue/24/outline'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 export type DropdownOption = {
   value: string
   text: string
+  /** 延迟毫秒数，缺省不显示 */
+  delay?: number
 }
 
 const props = withDefaults(
@@ -70,6 +82,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
+  (e: 'open'): void
 }>()
 
 const open = ref(false)
@@ -78,6 +91,9 @@ const rootRef = ref<HTMLElement | null>(null)
 const buttonRef = ref<HTMLElement | null>(null)
 const panelRef = ref<HTMLElement | null>(null)
 const rect = ref({ top: 0, left: 0, width: 0, maxHeight: 300 })
+
+const delayClass = (delay: number) =>
+  delay === NOT_CONNECTED ? 'opacity-50' : getColorForLatency(delay)
 
 const displayText = computed(
   () =>
@@ -130,6 +146,7 @@ const toggle = async () => {
 
   updatePosition()
   open.value = true
+  emit('open')
 
   await nextTick()
   // 把当前选中项滚到可见位置
