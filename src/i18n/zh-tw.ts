@@ -1,6 +1,22 @@
 import type { LANG_MESSAGE } from './en'
 
 const zhTW: LANG_MESSAGE = {
+  localDNSSettings: '本地域名',
+  settingsDescriptionLocalDNS: '把內網域名映射到內網 IP，方便用域名訪問 NAS、路由器等服務',
+  settingsSectionLocalDNS: '域名映射',
+  localDNSHosts: '域名映射',
+  localDNSHostPlaceholder: '域名，如 nas.home',
+  localDNSIpPlaceholder: 'IP，如 192.168.50.214',
+  localDNSHint:
+    '寫進 mihomo 的 hosts，只對把 DNS 指向路由器的設備生效；支持一個域名多個 IP（逗號分隔）',
+  localDNSEmpty: '還沒有配置域名映射',
+  localDNSVerify: '校驗',
+  localDNSResolvedTip: '內核當前解析結果',
+  localDNSSaved: '已保存 {host}',
+  localDNSDeleted: '已刪除 {host}',
+  localDNSHostRequired: '域名必填',
+  localDNSIpRequired: 'IP 必填',
+  localDNSEdit: '編輯',
   setup: '配置',
   overview: '概覽',
   proxies: '訂閱',
@@ -474,6 +490,7 @@ const zhTW: LANG_MESSAGE = {
   settingsMenuProxies: '節點',
   settingsMenuConnections: '連接',
   settingsMenuOverview: '概覽',
+  settingsMenuLocalDNS: '本地域名',
   settingsDescriptionGeneral: '主題、應用更新、資料來源與互動偏好',
   settingsDescriptionOverview: '概覽卡片、啟動檢查與桌面側欄',
   settingsDescriptionBackend: '目前後端、核心維護與網路監聽',

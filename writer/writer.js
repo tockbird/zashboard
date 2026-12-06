@@ -28,8 +28,19 @@ const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
   .map((s) => s.trim())
   .filter(Boolean)
 
+const STORAGE_FILE = process.env.STORAGE_FILE || path.join(__dirname, 'panel-storage.json')
+const STORAGE_MAX_BYTES = 8 * 1024 * 1024
 const GROUP_TYPES = ['select', 'url-test', 'fallback', 'load-balance', 'relay']
 const KEEP_BACKUPS = 20
+
+// ---------- 本地域名映射 ----------
+// 清单存 U 盘（持久），每次保存时同步写入 /etc/hosts 并重载核心。
+// 不用 mihomo 的 hosts: 段：config.yaml 每次核心重启都会被 ShellChash 重新生成，写进去会丢。
+// 不用开机脚本：面板改完要立刻生效，不能等下次重启。
+const HOSTS_LIST = process.env.HOSTS_LIST || '/hosts/hosts.list'
+const ETC_HOSTS = process.env.ETC_HOSTS || '/etc/hosts'
+const HOSTS_BEGIN = '# BEGIN LAN-HOSTS'
+const HOSTS_END = '# END LAN-HOSTS'
 
 // 设备路由：只保留三种模式，场景暂不做
 const ROUTING_FILE = process.env.ROUTING_FILE || '/app/routing.json'
@@ -45,9 +56,32 @@ const PRIVATE_DIRECT_RULES = [
 
 const log = (...args) => console.log(new Date().toISOString(), ...args)
 
+// CORS 放行判定：
+// 1) ALLOWED_ORIGINS 为空 -> 全放行
+// 2) 精确匹配 origin（协议+主机+端口完全一致）
+// 3) 主机名匹配：allowlist 里写主机名（如 192.168.50.1）时，
+//    该主机的任意协议/端口组合都放行。
+//    原因：面板可能用 IP、域名、localhost 访问，浏览器带的 Origin 含端口，
+//    纯字符串匹配会漏掉，导致前端报 "Failed to fetch"。
+const originAllowed = (origin) => {
+  if (ALLOWED_ORIGINS.length === 0) return true
+  if (ALLOWED_ORIGINS.includes(origin)) return true
+  let hostname
+  try {
+    hostname = new URL(origin).hostname
+  } catch {
+    return false
+  }
+  return ALLOWED_ORIGINS.some((allowed) => {
+    // allowed 形如 "http://host:port" 或裸 "host"
+    const bare = allowed.replace(/^[a-z]+:\/\//i, '').replace(/:\d+$/, '')
+    return bare === hostname
+  })
+}
+
 const cors = (req, res) => {
   const origin = req.headers.origin
-  if (origin && (ALLOWED_ORIGINS.length === 0 || ALLOWED_ORIGINS.includes(origin))) {
+  if (origin && originAllowed(origin)) {
     res.setHeader('access-control-allow-origin', origin)
     res.setHeader('vary', 'origin')
   }
@@ -547,6 +581,172 @@ const coreRequest = async (method, path, body) => {
   return res
 }
 
+// 读清单（每行 "IP 域名"，# 注释）
+const readHostsList = async () => {
+  try {
+    const raw = await fsp.readFile(HOSTS_LIST, 'utf8')
+    return raw
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'))
+      .map((l) => {
+        const [ip, ...rest] = l.split(/\s+/)
+        return { ip, host: (rest[0] || '').toLowerCase() }
+      })
+      .filter((x) => x.ip && x.host)
+  } catch {
+    return []
+  }
+}
+
+const writeHostsList = async (entries) => {
+  const header = [
+    '# 本地域名映射：每行 "IP 域名"，# 开头为注释',
+    '# 由 zashboard 面板维护，保存时同步写入 /etc/hosts',
+  ]
+  const body = entries.map((e) => `${e.ip} ${e.host}`)
+  await fsp.mkdir(path.dirname(HOSTS_LIST), { recursive: true })
+  await fsp.writeFile(HOSTS_LIST, [...header, ...body, ''].join('\n'))
+}
+
+const isValidIPv4 = (v) => {
+  const parts = String(v).split('.')
+  if (parts.length !== 4) return false
+  return parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) >= 0 && Number(p) <= 255)
+}
+const isValidIPv6 = (v) => /^[0-9a-f:]+$/i.test(String(v)) && String(v).includes(':')
+const isValidHostValue = (v) => isValidIPv4(v) || isValidIPv6(v)
+
+// 把清单同步进 /etc/hosts（幂等：先删旧块再写）
+const syncEtcHosts = async () => {
+  const entries = await readHostsList()
+  let raw = ''
+  try {
+    raw = await fsp.readFile(ETC_HOSTS, 'utf8')
+  } catch {
+    raw = ''
+  }
+  const lines = raw.split('\n')
+  const b = lines.indexOf(HOSTS_BEGIN)
+  const e = lines.indexOf(HOSTS_END)
+  let kept = lines
+  if (b !== -1 && e !== -1 && e > b) {
+    kept = [...lines.slice(0, b), ...lines.slice(e + 1)]
+  } else if (b !== -1) {
+    kept = lines.slice(0, b)
+  }
+  const block = [HOSTS_BEGIN, ...entries.map((x) => `${x.ip} ${x.host}`), HOSTS_END]
+  const out = [...kept.filter((l) => l.trim() !== ''), ...block, '']
+  await fsp.writeFile(ETC_HOSTS, out.join('\n'))
+  return entries.length
+}
+
+// 内核的 `hosts:` 段是冲突点：
+// clash_modify.sh 每次启动会把 /etc/hosts 烤进 /tmp/ShellCrash/config.yaml。
+// 运行中改了 /etc/hosts，这份快照不会跟着变，于是 reloadCore() 重读的仍是旧值。
+// 这里在写完 /etc/hosts 后，把这批条目直接补写进 runtime config 的 hosts 段，
+// 再让内核重载，改动才真正生效。
+// 模板（yamls/config.yaml）不写 hosts 段——它由 clash_modify.sh 生成，写了也会被覆盖。
+const HOSTS_SECTION_RE = /^hosts:\s*$/m
+const syncLiveHosts = async () => {
+  const entries = await readHostsList()
+  let raw
+  try {
+    raw = await fsp.readFile(LIVE, 'utf8')
+  } catch {
+    return { ok: false, reason: 'live-unreadable' }
+  }
+
+  const lines = raw.split('\n')
+
+  // 定位 hosts: 段（从 hosts: 行到下一个顶层键或文件末尾）
+  let start = -1
+  for (let i = 0; i < lines.length; i++) {
+    if (/^hosts:\s*$/.test(lines[i])) {
+      start = i
+      break
+    }
+  }
+
+  // 段内已有的键（保留 NTP/本地这些非本服务管的条目）
+  const managed = new Set(entries.map((x) => x.host))
+  const keptBody = []
+  let end = lines.length
+
+  if (start !== -1) {
+    let i = start + 1
+    for (; i < lines.length; i++) {
+      const line = lines[i]
+      if (line.trim() === '') continue
+      if (/^\S/.test(line)) {
+        end = i
+        break
+      }
+      // 段内条目：形如 "  'name': value"
+      const m = line.match(/^\s+'?([^':]+)'?\s*:/)
+      if (m && managed.has(m[1].trim().toLowerCase())) continue // 我们接管的键，丢掉旧值
+      keptBody.push(line)
+    }
+    if (i >= lines.length) end = lines.length
+  } else {
+    // 没有 hosts 段：插到文件头之后
+    start = -1
+    end = -1
+  }
+
+  const newEntries = entries.map((x) => `  '${x.host}': ${x.ip}`)
+  let rebuilt
+
+  if (start === -1) {
+    rebuilt = ['hosts:', ...newEntries, '', ...lines]
+  } else {
+    const head = lines.slice(0, start + 1)
+    const tail = end < lines.length ? lines.slice(end) : []
+    rebuilt = [...head, ...keptBody, ...newEntries, ...(tail.length ? ['', ...tail] : [''])]
+  }
+
+  await fsp.writeFile(LIVE, rebuilt.join('\n'))
+  return { ok: true, count: entries.length }
+}
+
+const applyHosts = async (host, ips) => {
+  const entries = await readHostsList()
+  const others = entries.filter((x) => x.host !== host)
+  await writeHostsList([...others, ...ips.map((ip) => ({ ip, host }))])
+  await syncEtcHosts()
+  await syncLiveHosts()
+  const reload = await reloadCore()
+  if (!reload.ok) return { ok: false, reason: 'reload-failed', detail: reload.text.slice(0, 300) }
+  return { ok: true }
+}
+
+const removeHosts = async (host) => {
+  const entries = await readHostsList()
+  await writeHostsList(entries.filter((x) => x.host !== host))
+  await syncEtcHosts()
+  await syncLiveHosts()
+  const reload = await reloadCore()
+  if (!reload.ok) return { ok: false, reason: 'reload-failed', detail: reload.text.slice(0, 300) }
+  return { ok: true }
+}
+
+// 校验：直接读 /etc/hosts 里我们写的那一段
+// 不用 DNS 查询——容器内的 DNS 环境与宿主机不同，查不到会误报；
+// 而 /etc/hosts 是权威来源，mihomo 开着 use-system-hosts 会直接采用。
+const lookupFromEtcHosts = async (name) => {
+  const raw = await fsp.readFile(ETC_HOSTS, 'utf8')
+  const want = name.toLowerCase()
+  const out = []
+  for (const line of raw.split('\n')) {
+    const t = line.trim()
+    if (!t || t.startsWith('#')) continue
+    const [ip, ...hosts] = t.split(/\s+/)
+    if (!ip || !isValidHostValue(ip)) continue
+    if (hosts.map((h) => h.toLowerCase()).includes(want)) out.push(ip)
+  }
+  return out
+}
+
 const reloadCore = async () => {
   const res = await coreRequest('PUT', '/configs?force=true', { path: '', payload: '' })
   return { ok: res.status === 204, status: res.status, text: await res.text().catch(() => '') }
@@ -616,6 +816,185 @@ const applyGroups = async (mutate, expectName, removed) => {
     return { ok: false, reason: 'group-still-there', detail: removed }
   }
   return { ok: true, groups: names }
+}
+
+const readStorage = async () => {
+  try {
+    const raw = await fsp.readFile(STORAGE_FILE, 'utf8')
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+
+    const out = {}
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'string') out[key] = value
+    }
+    return out
+  } catch {
+    return {}
+  }
+}
+
+const writeStorage = async (map) => {
+  const body = JSON.stringify(map, null, 2)
+  if (Buffer.byteLength(body) > STORAGE_MAX_BYTES) throw new Error('storage too large')
+
+  const tmp = `${STORAGE_FILE}.tmp`
+  await fsp.writeFile(tmp, body, 'utf8')
+  await fsp.rename(tmp, STORAGE_FILE)
+}
+
+const handleStorage = async (req, res, url) => {
+  if (url.pathname !== '/api/storage') return false
+
+  if (req.method === 'GET') {
+    json(res, 200, await readStorage())
+    return true
+  }
+
+  if (req.method === 'PUT' || req.method === 'POST') {
+    let payload
+    try {
+      payload = JSON.parse(await readBody(req))
+    } catch {
+      json(res, 400, { error: 'invalid json' })
+      return true
+    }
+
+    const current = await readStorage()
+    const apply = (key, value) => {
+      if (typeof key !== 'string' || !key) return
+      if (value === null || value === undefined) delete current[key]
+      else current[key] = String(value)
+    }
+
+    if (payload && typeof payload.values === 'object' && payload.values !== null) {
+      for (const [key, value] of Object.entries(payload.values)) apply(key, value)
+    } else if (payload && typeof payload.key === 'string') {
+      apply(payload.key, payload.value)
+    } else {
+      json(res, 400, { error: 'invalid payload' })
+      return true
+    }
+
+    try {
+      await writeStorage(current)
+      json(res, 200, { ok: true, count: Object.keys(current).length })
+    } catch (error) {
+      json(res, 500, { error: error.message })
+    }
+    return true
+  }
+
+  if (req.method === 'DELETE') {
+    const key = url.searchParams.get('key')
+    if (!key) {
+      json(res, 400, { error: 'key required' })
+      return true
+    }
+
+    const current = await readStorage()
+    delete current[key]
+    try {
+      await writeStorage(current)
+      json(res, 200, { ok: true, count: Object.keys(current).length })
+    } catch (error) {
+      json(res, 500, { error: error.message })
+    }
+    return true
+  }
+
+  return false
+}
+
+const parseProviders = async () => {
+  const raw = await fsp.readFile(TEMPLATE, 'utf8')
+  const lines = raw.split('\n')
+  const bounds = sectionBounds(lines, 'proxy-providers')
+  if (!bounds) return []
+
+  const providers = []
+  let current = null
+
+  for (let i = bounds.start + 1; i < bounds.end; i++) {
+    const line = lines[i]
+    if (!line.trim() || line.trim().startsWith('#')) continue
+
+    const nameMatch = line.match(/^\s{2}([^:\s][^:]*):\s*$/)
+    if (nameMatch) {
+      current = { name: nameMatch[1].trim(), type: '', url: '', interval: '', path: '' }
+      providers.push(current)
+      continue
+    }
+
+    const fieldMatch = line.match(/^\s{4}([a-zA-Z-]+):\s*(.*)$/)
+    if (fieldMatch && current) {
+      const [, key, rawValue] = fieldMatch
+      const value = rawValue.trim().replace(/^["']|["']$/g, '')
+
+      if (key === 'type') current.type = value
+      else if (key === 'url') current.url = value
+      else if (key === 'interval') current.interval = value
+      else if (key === 'path') current.path = value
+    }
+  }
+
+  return providers
+}
+
+const providerUrlLine = (lines, name) => {
+  const bounds = sectionBounds(lines, 'proxy-providers')
+  if (!bounds) return -1
+
+  let providerLine = -1
+
+  for (let i = bounds.start + 1; i < bounds.end; i++) {
+    const line = lines[i]
+    if (!line.trim() || line.trim().startsWith('#')) continue
+    if (!/^\s{2}[^:\s][^:]*:\s*$/.test(line)) continue
+    if (line.trim().replace(/:\s*$/, '') === name) {
+      providerLine = i
+      break
+    }
+  }
+
+  if (providerLine === -1) return -1
+
+  for (let i = providerLine + 1; i < bounds.end; i++) {
+    const line = lines[i]
+    if (!line.trim() || line.trim().startsWith('#')) continue
+    if (/^\s{2}\S/.test(line)) break
+    if (/^\s{4}url\s*:/.test(line)) return i
+  }
+
+  return -1
+}
+
+const setProviderUrl = async (res, name, url) => {
+  const stamp = await backup()
+
+  try {
+    for (const file of [TEMPLATE, LIVE]) {
+      const raw = await fsp.readFile(file, 'utf8')
+      const lines = raw.split('\n')
+      const index = providerUrlLine(lines, name)
+
+      if (index === -1) throw new Error(`配置里找不到订阅 ${name}`)
+      lines[index] = `    url: ${JSON.stringify(url)}`
+      await fsp.writeFile(file, lines.join('\n'))
+    }
+
+    const reload = await reloadCore()
+    if (!reload.ok) throw new Error(`热重载失败 ${reload.status}: ${reload.text.slice(0, 200)}`)
+
+    const check = await coreRequest('GET', `/providers/proxies/${encodeURIComponent(name)}`)
+    if (!check.ok) throw new Error('重载后订阅不存在')
+
+    log('已更新订阅地址', name, '->', url)
+    json(res, 200, { ok: true, name, url })
+  } catch (error) {
+    await restore(stamp)
+    json(res, 500, { error: error.message })
+  }
 }
 
 const handle = async (req, res) => {
@@ -750,6 +1129,78 @@ const handle = async (req, res) => {
     return
   }
 
+  if (url.pathname === '/api/domains/import' && req.method === 'POST') {
+    let payload
+    try {
+      payload = JSON.parse(await readBody(req))
+    } catch {
+      json(res, 400, { error: 'invalid json' })
+      return
+    }
+
+    const items = Array.isArray(payload.items) ? payload.items : []
+    if (!items.length) return json(res, 400, { error: 'items 为空' })
+
+    const prepared = []
+    for (const item of items) {
+      const kind = String(item.type || 'DOMAIN-SUFFIX').toUpperCase()
+      const domain = String(item.domain || '')
+        .trim()
+        .replace(/^\*?\./, '')
+        .toLowerCase()
+      const target = String(item.target || '').trim()
+
+      if (!['DOMAIN', 'DOMAIN-SUFFIX', 'DOMAIN-KEYWORD'].includes(kind)) {
+        return json(res, 400, { error: `type 不支持: ${kind}` })
+      }
+      if (!/^[a-z0-9.-]+$/.test(domain)) {
+        return json(res, 400, { error: `域名格式不对: ${domain}` })
+      }
+      if (!['direct', 'proxy'].includes(target)) {
+        return json(res, 400, { error: `target 只能是 direct 或 proxy: ${domain}` })
+      }
+      prepared.push({ kind, domain, target })
+    }
+
+    const names = await coreGroups()
+    if (!names.includes(GLOBAL_GROUP)) {
+      return json(res, 400, { error: `代理组 ${GLOBAL_GROUP} 不存在` })
+    }
+
+    const stamp = await backup()
+    try {
+      const result = await applyRules((lines) => {
+        const block = ensureBlock(lines)
+        const indent = ruleIndent(lines, rulesBounds(lines))
+        const seen = new Set(parseDomains(lines).map((d) => `${d.type}|${d.domain}`))
+        const added = []
+
+        for (const item of prepared) {
+          const key = `${item.kind}|${item.domain}`
+          if (seen.has(key)) continue
+          seen.add(key)
+          added.push(`${indent}- ${item.kind},${item.domain},${groupOfTarget(item.target)}`)
+        }
+
+        if (!added.length) return lines
+        lines.splice(block.end, 0, ...added)
+        return lines
+      })
+
+      if (!result.ok) {
+        await restore(stamp)
+        return json(res, 500, { error: result.reason, detail: result.detail })
+      }
+
+      log('已批量导入域名规则', prepared.length, '条')
+      json(res, 200, { ok: true, total: prepared.length })
+    } catch (error) {
+      await restore(stamp)
+      json(res, 500, { error: error.message })
+    }
+    return
+  }
+
   if (url.pathname === '/api/domains' && req.method === 'GET') {
     try {
       const lines = (await fsp.readFile(TEMPLATE, 'utf8')).split('\n')
@@ -854,6 +1305,130 @@ const handle = async (req, res) => {
       json(res, 200, { ok: true, domain })
     } catch (error) {
       await restore(stamp)
+      json(res, 500, { error: error.message })
+    }
+    return
+  }
+
+  // ---------- 本地域名映射 ----------
+  if (url.pathname === '/api/storage') {
+    await handleStorage(req, res, url)
+    return
+  }
+
+  if (url.pathname === '/api/providers' && req.method === 'GET') {
+    try {
+      json(res, 200, { providers: await parseProviders() })
+    } catch (error) {
+      json(res, 500, { error: error.message })
+    }
+    return
+  }
+
+  if (
+    url.pathname.startsWith('/api/providers/') &&
+    (req.method === 'PATCH' || req.method === 'PUT')
+  ) {
+    const name = decodeURIComponent(url.pathname.slice('/api/providers/'.length))
+
+    let payload
+    try {
+      payload = JSON.parse(await readBody(req))
+    } catch {
+      json(res, 400, { error: 'invalid json' })
+      return
+    }
+
+    const target = String(payload.url || '').trim()
+    if (!target) {
+      json(res, 400, { error: 'url required' })
+      return
+    }
+
+    await setProviderUrl(res, name, target)
+    return
+  }
+
+  if (url.pathname === '/api/hosts' && req.method === 'GET') {
+    try {
+      const entries = await readHostsList()
+      const byHost = new Map()
+      for (const e of entries) {
+        if (!byHost.has(e.host)) byHost.set(e.host, [])
+        byHost.get(e.host).push(e.ip)
+      }
+      json(res, 200, { hosts: [...byHost.entries()].map(([host, ips]) => ({ host, ips })) })
+    } catch (error) {
+      json(res, 500, { error: error.message })
+    }
+    return
+  }
+
+  if (url.pathname === '/api/hosts' && req.method === 'POST') {
+    let payload
+    try {
+      payload = JSON.parse(await readBody(req))
+    } catch {
+      json(res, 400, { error: 'invalid json' })
+      return
+    }
+    const host = String(payload.host || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/\/.*$/, '')
+    let ips = payload.ips ?? payload.ip ?? []
+    if (typeof ips === 'string') ips = ips.split(/[\s,]+/)
+    ips = (Array.isArray(ips) ? ips : [ips]).map((x) => String(x).trim()).filter(Boolean)
+
+    if (!host) return json(res, 400, { error: '域名必填' })
+    if (!/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(host))
+      return json(res, 400, { error: '域名格式不对' })
+    if (ips.length === 0) return json(res, 400, { error: 'IP 必填' })
+    const bad = ips.find((ip) => !isValidHostValue(ip))
+    if (bad) return json(res, 400, { error: `IP 格式不对: ${bad}` })
+
+    try {
+      const result = await applyHosts(host, ips)
+      if (!result.ok) return json(res, 500, { error: result.reason, detail: result.detail })
+      log('已设本地域名', host, '->', ips.join(','))
+      json(res, 200, { ok: true, host, ips })
+    } catch (error) {
+      json(res, 500, { error: error.message })
+    }
+    return
+  }
+
+  if (url.pathname === '/api/hosts' && req.method === 'DELETE') {
+    let payload
+    try {
+      payload = JSON.parse(await readBody(req))
+    } catch {
+      json(res, 400, { error: 'invalid json' })
+      return
+    }
+    const host = String(payload.host || '')
+      .trim()
+      .toLowerCase()
+    if (!host) return json(res, 400, { error: '域名必填' })
+    try {
+      const result = await removeHosts(host)
+      if (!result.ok) return json(res, 500, { error: result.reason, detail: result.detail })
+      log('已删本地域名', host)
+      json(res, 200, { ok: true, host })
+    } catch (error) {
+      json(res, 500, { error: error.message })
+    }
+    return
+  }
+
+  // 验证解析：问 dnsmasq(53)，那是客户端实际拿到的结果
+  if (url.pathname === '/api/hosts/resolve' && req.method === 'GET') {
+    const name = String(url.searchParams.get('host') || '')
+    if (!name) return json(res, 400, { error: 'host 必填' })
+    try {
+      json(res, 200, { host: name, ips: await lookupFromEtcHosts(name) })
+    } catch (error) {
       json(res, 500, { error: error.message })
     }
     return
@@ -1167,4 +1742,25 @@ http
       else res.end()
     })
   })
-  .listen(PORT, '0.0.0.0', () => log(`zashboard-writer on :${PORT}, template=${TEMPLATE}`))
+  .listen(PORT, '0.0.0.0', async () => {
+    log(`zashboard-writer on :${PORT}, template=${TEMPLATE}`)
+    // 启动时同步一次本地域名到 /etc/hosts。
+    // /etc 是 ramfs，整机重启会丢；容器是 restart:always，会自动拉起，
+    // 所以这里是「重启后自动恢复」的落点，不需要改开机脚本。
+    try {
+      const n = await syncEtcHosts()
+      log(`启动同步本地域名 ${n} 条`)
+      // 同时校正 runtime config 的 hosts 段。
+      // /tmp/ShellCrash/config.yaml 是 ShellCrash 启动时从 /etc/hosts 烤出来的快照，
+      // 整机重启后它可能是旧的（甚至没有），这里补一次并热重载。
+      const live = await syncLiveHosts()
+      if (live.ok) {
+        const r = await reloadCore()
+        log(`启动校正内核 hosts 段 ${live.count} 条, 重载=${r.ok ? 'ok' : r.status}`)
+      } else {
+        log('启动校正内核 hosts 段跳过:', live.reason)
+      }
+    } catch (error) {
+      log('启动同步本地域名失败', error.message)
+    }
+  })

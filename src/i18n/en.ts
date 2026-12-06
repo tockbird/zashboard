@@ -1,4 +1,22 @@
 const en = {
+  localDNSSettings: 'Local DNS',
+  settingsDescriptionLocalDNS:
+    'Map internal domain names to LAN IPs, so NAS/router services are reachable by name',
+  settingsSectionLocalDNS: 'Host mappings',
+  localDNSHosts: 'Host mappings',
+  localDNSHostPlaceholder: 'Domain, e.g. nas.home',
+  localDNSIpPlaceholder: 'IP, e.g. 192.168.50.214',
+  localDNSHint:
+    'Written into mihomo hosts. Only affects devices using the router as DNS. Multiple IPs separated by commas.',
+  localDNSEmpty: 'No host mapping yet',
+  localDNSVerify: 'Verify',
+  localDNSResolvedTip: 'Current resolution from the core',
+  localDNSSaved: 'Saved {host}',
+  localDNSDeleted: 'Deleted {host}',
+  localDNSHostRequired: 'Domain is required',
+  localDNSIpRequired: 'IP is required',
+  localDNSEdit: 'Edit',
+
   setup: 'Setup',
   overview: 'Overview',
   proxies: 'Subscriptions',
@@ -491,6 +509,7 @@ const en = {
   settingsMenuProxies: 'Nodes',
   settingsMenuConnections: 'Connections',
   settingsMenuOverview: 'Overview',
+  settingsMenuLocalDNS: 'Local DNS',
   settingsDescriptionGeneral: 'Themes, app updates, data sources, and interaction preferences',
   settingsDescriptionOverview: 'Overview cards, startup checks, and the desktop sidebar',
   settingsDescriptionBackend: 'Active backend, core maintenance, and network listeners',

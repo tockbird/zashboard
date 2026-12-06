@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS_MENU_ORDER = [
   SETTINGS_MENU_KEY.overview,
   SETTINGS_MENU_KEY.proxies,
   SETTINGS_MENU_KEY.connections,
+  SETTINGS_MENU_KEY.localDNS,
 ]
 
 export const SETTINGS_MENU_LABELS: Record<SETTINGS_MENU_KEY, string> = {
@@ -32,6 +33,7 @@ export const SETTINGS_MENU_LABELS: Record<SETTINGS_MENU_KEY, string> = {
   [SETTINGS_MENU_KEY.proxies]: 'settingsMenuProxies',
   [SETTINGS_MENU_KEY.connections]: 'settingsMenuConnections',
   [SETTINGS_MENU_KEY.overview]: 'settingsMenuOverview',
+  [SETTINGS_MENU_KEY.localDNS]: 'settingsMenuLocalDNS',
 }
 
 export const SETTINGS_CATEGORIES: SettingsCategory[] = [
@@ -442,6 +444,20 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
     ],
   },
 ]
+
+SETTINGS_CATEGORIES.push({
+  key: SETTINGS_MENU_KEY.localDNS,
+  label: 'localDNSSettings',
+  description: 'settingsDescriptionLocalDNS',
+  icon: ROUTE_ICON_MAP[ROUTE_NAME.settings],
+  items: [
+    {
+      key: `${SETTINGS_MENU_KEY.localDNS}.hosts`,
+      label: 'localDNSHosts',
+      section: 'settingsSectionLocalDNS',
+    },
+  ],
+})
 
 export function getAllKeysForCategory(categoryKey: SETTINGS_MENU_KEY): string[] {
   const category = SETTINGS_CATEGORIES.find((c) => c.key === categoryKey)

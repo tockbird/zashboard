@@ -1,6 +1,22 @@
 import type { LANG_MESSAGE } from './en'
 
 const ru: LANG_MESSAGE = {
+  localDNSSettings: 'Локальный DNS',
+  settingsDescriptionLocalDNS: 'Сопоставление внутренних доменов с IP-адресами локальной сети',
+  settingsSectionLocalDNS: 'Сопоставление доменов',
+  localDNSHosts: 'Сопоставление доменов',
+  localDNSHostPlaceholder: 'Домен, напр. nas.home',
+  localDNSIpPlaceholder: 'IP, напр. 192.168.50.214',
+  localDNSHint:
+    'Записывается в hosts mihomo. Действует только на устройства, использующие роутер как DNS. Несколько IP через запятую.',
+  localDNSEmpty: 'Сопоставлений пока нет',
+  localDNSVerify: 'Проверить',
+  localDNSResolvedTip: 'Текущий ответ ядра',
+  localDNSSaved: 'Сохранено {host}',
+  localDNSDeleted: 'Удалено {host}',
+  localDNSHostRequired: 'Домен обязателен',
+  localDNSIpRequired: 'IP обязателен',
+  localDNSEdit: 'Изменить',
   setup: 'Настройка',
   overview: 'Обзор',
   proxies: 'Подписки',
@@ -493,6 +509,7 @@ const ru: LANG_MESSAGE = {
   settingsMenuProxies: 'Узлы',
   settingsMenuConnections: 'Подключения',
   settingsMenuOverview: 'Обзор',
+  settingsMenuLocalDNS: 'Локальный DNS',
   settingsDescriptionGeneral: 'Темы, обновления, источники данных и управление',
   settingsDescriptionOverview: 'Карточки обзора, проверки запуска и боковая панель',
   settingsDescriptionBackend: 'Активный бэкенд, обслуживание ядра и сетевые порты',

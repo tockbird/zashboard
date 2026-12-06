@@ -239,3 +239,45 @@ export const updateProviderAPI = async (name: string, url: string) => {
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
   return data as { ok: boolean; name: string; url: string }
 }
+
+// ---------- hosts（本地域名映射）----------
+// mihomo 的 hosts: 段，让内网域名指向内网 IP，如 nas.home -> 192.168.50.214
+
+export type HostEntry = { host: string; ips: string[] }
+
+export const listHostsAPI = async () => {
+  const res = await fetch(`${base()}/api/hosts`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return (data.hosts || []) as HostEntry[]
+}
+
+export const setHostAPI = async (host: string, ips: string[]) => {
+  const res = await fetch(`${base()}/api/hosts`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ host, ips }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data as { ok: boolean; host: string; ips: string[] }
+}
+
+export const deleteHostAPI = async (host: string) => {
+  const res = await fetch(`${base()}/api/hosts`, {
+    method: 'DELETE',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ host }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data as { ok: boolean; host: string }
+}
+
+/** 问内核该域名现在解析成什么，用来验证 hosts 是否生效 */
+export const resolveHostAPI = async (host: string) => {
+  const res = await fetch(`${base()}/api/hosts/resolve?host=${encodeURIComponent(host)}`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return data as { host: string; ips: string[] }
+}
