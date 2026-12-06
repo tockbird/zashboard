@@ -110,7 +110,6 @@
 <script setup lang="ts">
 import {
   createGroupAPI,
-  deleteDeviceModeAPI,
   deleteGroupAPI,
   listDeviceModesAPI,
   setDeviceModeAPI,
@@ -280,12 +279,8 @@ const clearRename = (device: DeviceItem) => {
 }
 
 const setMode = async (device: DeviceItem, mode: DeviceMode) => {
-  // 「按规则代理」就是默认状态，对已保存的设备点它等于恢复默认
-  if (mode === 'rules' && device.saved) {
-    await reset(device)
-    return
-  }
-
+  // 「按规则代理」要保留这条记录：writer 只会给「没记录过」的设备补直连，
+  // 删掉记录的话下次轮询又会被当成新设备改成直连
   if (device.mode === mode && device.saved) return
   savingIp.value = device.ip
   errorMessage.value = ''
@@ -295,20 +290,6 @@ const setMode = async (device: DeviceItem, mode: DeviceMode) => {
     await setDeviceModeAPI(device.ip, mode, group)
     if (mode === 'direct') await cleanupFixedGroup(device)
     await closeDeviceConnections(device.ip)
-    await refresh()
-  } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : String(error)
-  } finally {
-    savingIp.value = ''
-  }
-}
-
-const reset = async (device: DeviceItem) => {
-  savingIp.value = device.ip
-  errorMessage.value = ''
-  try {
-    await deleteDeviceModeAPI(device.ip)
-    await cleanupFixedGroup(device)
     await refresh()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
