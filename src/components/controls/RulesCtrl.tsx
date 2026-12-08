@@ -71,6 +71,13 @@ export default defineComponent({
       [RULE_TAB_TYPE.PROVIDER]: () => ruleProviderList.value.length,
     }
 
+    // 页签文案和侧边栏菜单文案要分开：侧边栏「规则」用的就是 `rules` 这个键，
+    // 不能为了页签把它改成「地址规则」。
+    const tabLabels: Partial<Record<RULE_TAB_TYPE, string>> = {
+      [RULE_TAB_TYPE.RULES]: 'addressRules',
+      [RULE_TAB_TYPE.DNS]: 'dnsRules',
+    }
+
     const tabsWithNumbers = computed(() =>
       Object.values(RULE_TAB_TYPE)
         .filter((type) => type !== RULE_TAB_TYPE.TRACE || can('routingTrace'))
@@ -84,7 +91,7 @@ export default defineComponent({
           onUpdate:modelValue={(value) => (rulesTabShow.value = value as RULE_TAB_TYPE)}
           options={tabsWithNumbers.value.map(({ type, count }) => ({
             value: type,
-            label: t(type),
+            label: t(tabLabels[type] || type),
             count,
           }))}
         />
