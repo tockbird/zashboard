@@ -11,17 +11,17 @@ watch(activeBackend, (backend) => {
   if (backend) rulesTabShow.value = RULE_TAB_TYPE.RULES
 })
 
-export const renderRules = computed(() => {
+const filterBySearch = (list: typeof rules.value) => {
   const searchRegex = toSearchRegex(rulesFilter.value)
+  if (!searchRegex) return list
+  return list.filter((rule) => searchRegex.testAny([rule.type, rule.payload, rule.proxy]))
+}
 
-  if (!searchRegex) {
-    return rules.value
-  }
+// 地址规则 = 内核 /rules 里的全部条目。
+// DNS 分流策略（nameserver-policy）不在这个列表里，它走 store/dns-rules。
+export const addressRules = computed(() => rules.value)
 
-  return rules.value.filter((rule) => {
-    return searchRegex.testAny([rule.type, rule.payload, rule.proxy])
-  })
-})
+export const renderRules = computed(() => filterBySearch(addressRules.value))
 
 export const renderRulesProvider = computed(() => {
   const searchRegex = toSearchRegex(rulesFilter.value)

@@ -33,6 +33,9 @@
         <template v-if="rulesTabShow === RULE_TAB_TYPE.GROUPS">
           <GroupsPanel />
         </template>
+        <template v-else-if="rulesTabShow === RULE_TAB_TYPE.DNS">
+          <DnsRulesManager />
+        </template>
         <template v-else-if="rulesTabShow === RULE_TAB_TYPE.DOMAINS">
           <DomainManager />
         </template>
@@ -87,8 +90,10 @@
 
 <script setup lang="ts">
 import { renderRules, renderRulesProvider, rulesTabShow } from '@/store/rules'
+import { fetchDnsRules } from '@/store/dns-rules'
 import VirtualScroller from '@/components/common/VirtualScroller.vue'
 import DomainManager from '@/components/rules/DomainManager.vue'
+import DnsRulesManager from '@/components/rules/DnsRulesManager.vue'
 import GroupsPanel from '@/components/rules/GroupsPanel.vue'
 import RulesCtrl from '@/components/controls/RulesCtrl'
 import RuleCard from '@/components/rules/RuleCard.vue'
@@ -104,6 +109,8 @@ import type { Rule } from '@/types'
 import { computed, provide, ref } from 'vue'
 
 fetchRules()
+// DNS 分流策略来自 writer 服务而不是内核 API，页签上的计数需要单独拉一次
+fetchDnsRules()
 
 const expandedRule = ref<string | null>(null)
 provide('expandedRule', expandedRule)
@@ -123,6 +130,7 @@ const padding = computed(() =>
   isRuleTable.value ? tablePadding.padding.value : cardPadding.padding.value,
 )
 const isVirtualScroller = computed(() => {
-  return rulesTabShow.value === RULE_TAB_TYPE.RULES && renderRules.value.length > 200
+  const isRuleListTab = rulesTabShow.value === RULE_TAB_TYPE.RULES
+  return isRuleListTab && renderRules.value.length > 200
 })
 </script>

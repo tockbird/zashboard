@@ -191,6 +191,48 @@ export const deleteDomainAPI = async (domain: string) => {
   return data
 }
 
+// ---------- DNS 分流策略（dns.nameserver-policy）----------
+// 内核的 /rules 接口不返回 DNS 规则，这些是 dns 配置项，只能由 writer 读写
+// user.yaml（ShellCrash 会把它覆盖进运行态配置），改完自动热重载。
+
+export type DnsRule = { match: string; servers: string[] }
+
+export type DnsRuleList = { rules: DnsRule[]; nameservers: string[] }
+
+export const listDnsRulesAPI = async () => {
+  const res = await fetch(`${base()}/api/dns-rules`)
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return data as DnsRuleList
+}
+
+export const setDnsRuleAPI = async (
+  match: string,
+  servers: string[],
+  previousMatch?: string,
+  index?: number,
+) => {
+  const res = await fetch(`${base()}/api/dns-rules`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ match, servers, previousMatch, index }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data as { ok: boolean } & DnsRuleList
+}
+
+export const deleteDnsRuleAPI = async (match: string) => {
+  const res = await fetch(`${base()}/api/dns-rules`, {
+    method: 'DELETE',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ match }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || data.error || `HTTP ${res.status}`)
+  return data as { ok: boolean } & DnsRuleList
+}
+
 /**
  * 面板配置存储：writer 侧的 panel-storage.json，作为配置的权威来源，
  * 浏览器不再用 localStorage 存任何面板状态。

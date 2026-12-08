@@ -1,9 +1,10 @@
 import { can } from '@/assembly/backend'
-import { fetchRules, ruleProviderList, rules, updateRuleProvider } from '@/assembly/rules'
+import { fetchRules, ruleProviderList, updateRuleProvider } from '@/assembly/rules'
 import { useCtrlsBar } from '@/composables/use-ctrls-bar'
 import { LIST_DISPLAY_STYLE, RULE_TAB_TYPE } from '@/constant'
 import { showNotification } from '@/helper/notification'
-import { rulesFilter, rulesTabShow } from '@/store/rules'
+import { dnsRuleList } from '@/store/dns-rules'
+import { addressRules, rulesFilter, rulesTabShow } from '@/store/rules'
 import {
   disconnectOnRuleDisable,
   displayLatencyInRule,
@@ -65,7 +66,8 @@ export default defineComponent({
     }
 
     const counts: Partial<Record<RULE_TAB_TYPE, () => number>> = {
-      [RULE_TAB_TYPE.RULES]: () => rules.value.length,
+      [RULE_TAB_TYPE.RULES]: () => addressRules.value.length,
+      [RULE_TAB_TYPE.DNS]: () => dnsRuleList.value.length,
       [RULE_TAB_TYPE.PROVIDER]: () => ruleProviderList.value.length,
     }
 
